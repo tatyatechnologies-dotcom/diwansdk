@@ -27,12 +27,12 @@
     doors();
     asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
   }
-  // The desert changes on every entrance: the scenes go round in turn, and the next one is fetched ahead so it never pops in.
-  const SCENES = 4;
+  // The land behind the door changes on every entrance: six places in Oman go round in turn, and the next one is fetched ahead so it never pops in.
+  const SCENES = 6;
   let scene = 0;
   try { scene = Number(localStorage.getItem("pn-scene")) || 0; } catch (e) { /* storage may be off */ }
   scene = scene % SCENES || Math.floor(Math.random() * SCENES);
-  const sceneUrl = (n) => `/static/img/desert-${(n % SCENES) + 1}.webp`;
+  const sceneUrl = (n) => `/static/img/oman-${(n % SCENES) + 1}.webp`;
   new Image().src = sceneUrl(scene);
   // The doorway: a door of light stands in the desert. It is dark at first, takes the room's colour, then shows the room's
   // panel inside it. The view moves through it into the room.
