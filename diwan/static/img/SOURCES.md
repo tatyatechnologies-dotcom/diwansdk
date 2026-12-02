@@ -4,9 +4,11 @@ The scenes behind the door on the door panel are photographs of Oman from Wikime
 
 | File | Place | Commons title | Licence |
 | --- | --- | --- | --- |
-| oman-1.webp | Desert near Muscat | Muscat desert sunset (Unsplash).jpg | CC0 |
-| oman-2.webp | Sand dunes, Oman | Oman 2013 (Unsplash).jpg | CC0 |
-| oman-3.webp | Jebel Shams | Jebel Shams, Jabal Shams, Oman (Unsplash).jpg | CC0 |
-| oman-4.webp | Wadi Bani Khalid | Wadi Bani Khalid in Oman.JPG | Public domain |
-| oman-5.webp | Salalah | They Named Me Salalah (28155702940).jpg | CC0 |
-| oman-6.webp | Wadi Tiwi | Oman-wadi-tiwi-1.jpg | CC0 |
+| place-1.webp | Nizwa Fort, over the oasis | Nizwah-Fort-view-inside.jpg | CC0 |
+| place-2.webp | Desert near Muscat | Muscat desert sunset (Unsplash).jpg | CC0 |
+| place-3.webp | Al Jalali Fort, Muscat | Forte Aljalali.jpg | CC0 |
+| place-4.webp | Jebel Shams | Jebel Shams, Jabal Shams, Oman (Unsplash).jpg | CC0 |
+| place-5.webp | Nizwa Fort, the battlements | Nizwah-Fort-view-inside-4.jpg | CC0 |
+| place-6.webp | Wadi Bani Khalid | Wadi Bani Khalid in Oman.JPG | Public domain |
+| place-7.webp | Muttrah, the corniche | Aerial view of the coastline of Muttrah.jpg | CC0 |
+| place-8.webp | Nizwa Fort, the gate | Nizwah-Fort-Gate.jpg | CC0 |
