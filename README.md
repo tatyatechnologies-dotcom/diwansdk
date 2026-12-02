@@ -4,6 +4,8 @@ Workplace booking for meeting rooms, desks and door panels, on your own servers 
 
 ## Run it
 
+Needs Python 3.11 or newer. The Python that ships with macOS (3.9) is too old; install a current one from python.org or with `brew install python@3.13`.
+
 ```bash
 pip install -r requirements.txt
 ./run.sh            # http://localhost:8000
