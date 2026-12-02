@@ -23,6 +23,7 @@
   <!-- Screen saver: after a quiet spell the panel settles into a calm full-screen scene. A tap anywhere wakes it. -->
   <section class="pn-amb" id="pn-amb" aria-hidden="true">
     <div class="pn-amb-light" aria-hidden="true"><i></i><i></i><i></i></div>
+    <canvas class="pn-amb-orbs" id="pn-amb-orbs" aria-hidden="true"></canvas>
     <div class="pn-amb-in" id="pn-amb-in">
       <div class="pn-amb-top"><span id="pn-amb-room"></span><span class="num" id="pn-amb-clock"></span></div>
       <div class="pn-amb-mid">
@@ -51,4 +52,4 @@
   </aside>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/panel.js?v={{ static_v }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/orbs.js?v={{ static_v }}"></script><script src="/static/js/panel.js?v={{ static_v }}"></script>{% endblock %}

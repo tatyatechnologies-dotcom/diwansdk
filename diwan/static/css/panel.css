@@ -206,3 +206,13 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
   .pn-amb-light i, .pn-amb-hint, .pn-amb-kicker::before { animation: none; }
   .pn.asleep > :not(.pn-amb) { transform: none; filter: none; }
 }
+
+/* Spheres on the screen saver sit to one side of the words; the words stay on top. */
+.pn-amb-orbs { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.pn-amb-in { pointer-events: none; z-index: 1; }
+@media (min-width: 761px) {
+  .pn-amb-mid { justify-content: flex-start; padding-inline-start: 2vw; }
+  .pn-amb-ring { width: clamp(200px, 24vw, 300px); }
+  .pn-amb-text { max-width: 36vw; }
+}
+@media (max-width: 760px) { .pn-amb-mid { justify-content: flex-start; padding-top: 6vh; } }

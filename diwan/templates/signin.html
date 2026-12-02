@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sign in · Diwan{% endblock %}
 {% block body %}
+<canvas class="si-orbs" id="si-orbs" aria-hidden="true"></canvas>
 <main class="si">
   <div class="si-box">
     <div class="si-mark" aria-hidden="true"><svg viewBox="2 0 52 52" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46V24c0-10 8-16 18-16s18 6 18 16v22"/><path d="M19 46V27c0-5 4-9 9-9s9 4 9 9v19"/><path d="M6 46h44"/></svg></div>
@@ -27,4 +28,4 @@
   </div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/static/js/signin.js?v={{ static_v }}"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/orbs.js?v={{ static_v }}"></script><script src="/static/js/signin.js?v={{ static_v }}"></script>{% endblock %}

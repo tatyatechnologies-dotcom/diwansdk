@@ -1,6 +1,8 @@
 (async function () {
   "use strict";
   await I.boot();
+  // spheres gather behind the frosted card; move the cursor or tap to push them
+  if (window.DiwanOrbs) DiwanOrbs(document.getElementById("si-orbs"), { size: 1.3, anchor: (w, h) => ({ x: w / 2, y: h * 0.5 }) }).start();
   const form = document.getElementById("signin");
   const msg = document.getElementById("si-msg");
   // Only go back to a page on this site, never to an address someone put in the link.
