@@ -9,7 +9,32 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let touch = null, focusId = null;
   $("pn").addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, at: Date.now() }; });
-  window.diwanRefresh = () => poll();   // the Delta app calls this after a card is read
+  window.diwanRefresh = () => { wake(); poll(); };
+
+  /* Screen saver. After IDLE seconds with no touch the panel shows the calm scene; the first tap only wakes it.
+     ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
+  const qs = new URLSearchParams(location.search);
+  const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 45;
+  let lastTouch = Date.now(), asleep = false;
+  function sleep() {
+    if (asleep || document.querySelector(".pn-sheet")) return;
+    asleep = true; $("pn").classList.add("asleep"); $("pn-amb").setAttribute("aria-hidden", "false");
+    if (last) ambient(last, false);
+  }
+  function wake() {
+    lastTouch = Date.now();
+    if (!asleep) return;
+    asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
+  }
+  // the tap that wakes the screen must not also press whatever sits underneath
+  let swallow = false;
+  document.addEventListener("pointerdown", (e) => { if (asleep) { e.preventDefault(); e.stopPropagation(); swallow = true; wake(); } else lastTouch = Date.now(); }, true);
+  document.addEventListener("click", (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); swallow = false; } }, true);
+  document.addEventListener("keydown", () => wake(), true);
+  setInterval(() => { if (IDLE > 0 && !asleep && Date.now() - lastTouch > IDLE * 1000) sleep(); }, 1000);
+  // a slow drift of a few pixels keeps a still image from marking the screen
+  setInterval(() => { const r = () => Math.round(Math.random() * 24 - 12); $("pn-amb-in").style.translate = `${r()}px ${r()}px`; }, 60000);
+  if (qs.get("ambient") === "1") setTimeout(sleep, 400);   // the Delta app calls this after a card is read
 
   function clock() { $("pn-clock").textContent = I.time(Date.now() / 1000); }
   setInterval(clock, 1000); clock();
@@ -60,7 +85,7 @@
       `${I.name(r)} · ${I.n(r.capacity)}`)));
     const pn = $("pn");
     const was = pn.dataset.state, wasColour = getComputedStyle(pn).backgroundColor;
-    pn.className = "pn st-" + d.state + (stale ? " stale" : "");
+    pn.className = "pn st-" + d.state + (stale ? " stale" : "") + (asleep ? " asleep" : "");
     pn.dataset.state = d.state;
     if (was && was !== d.state && !stale) { wipe(pn, wasColour); flip($("pn-room")); }
     $("pn-room").textContent = I.name(d.room);
@@ -77,6 +102,7 @@
     else det.textContent = t("free_all_day");
 
     countdown(d, stale);
+    ambient(d, stale);
     const acts = $("pn-actions"); acts.innerHTML = "";
     if (!stale) {
       if ((d.state === "free" || d.state === "soon") && !d.restricted) acts.append(btn(t("walkin"), walkin));
@@ -155,6 +181,35 @@
     $("pn-left").textContent = dur(left);
     $("pn-left-sub").textContent = sub;
     $("pn-arc").style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`;
+  }
+  function ambient(d, stale) {
+    const cur = d.current, nx = d.next, label = (b) => (b.private ? t("private_meeting") : b.title || "Meeting");
+    $("pn-amb-clock").textContent = I.time(Date.now() / 1000);
+    $("pn-amb-room").textContent = [I.name(d.room), I.name(d.room, "floor")].filter(Boolean).join(" · ");
+    let kicker, title, sub = "", hint, left = 0, frac = null, ringSub = "";
+    if (cur && (d.state === "busy" || d.state === "checkin")) {
+      kicker = d.state === "busy" ? t("in_progress") : t("checkin_s");
+      title = label(cur);
+      sub = [cur.private ? null : I.name(cur, "host"), I.range(cur.start, cur.end)].filter(Boolean).join(" · ");
+      left = cur.end - d.now; frac = Math.min(1, Math.max(0, (d.now - cur.start) / (cur.end - cur.start)));
+      ringSub = t("time_left"); hint = t("tap_for_options");
+    } else if (d.state === "free" || d.state === "soon") {
+      kicker = d.state === "soon" ? t("soon") : t("available_now");
+      title = I.name(d.room);
+      if (nx) { left = nx.start - d.now; frac = 1 - Math.min(1, left / 14400); ringSub = t("free_for"); sub = `${t("next")}: ${label(nx)} · ${I.time(nx.start)}`; }
+      else sub = t("free_all_day");
+      hint = d.restricted ? t("tap_for_options") : t("tap_to_book");
+    } else {
+      kicker = I.stateLabel(d.state); title = I.name(d.room); hint = t("tap_for_options");
+    }
+    if (stale) { sub = `${t("connection_lost")}`; frac = null; }
+    $("pn-amb-kicker").textContent = kicker;
+    $("pn-amb-title").textContent = title;
+    $("pn-amb-sub").textContent = sub;
+    $("pn-amb-hint").textContent = hint;
+    const box = $("pn-amb-ringbox");
+    box.hidden = frac === null || left <= 0;
+    if (!box.hidden) { $("pn-amb-left").textContent = dur(left); $("pn-amb-left-sub").textContent = ringSub; $("pn-amb-arc").style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`; }
   }
   function flip(el) { if (calm) return; el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip"); }
   /* A long day list turns like a drum: the middle row faces you, the rows above and below lean away. */

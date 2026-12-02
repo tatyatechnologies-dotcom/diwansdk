@@ -403,39 +403,40 @@ body { letter-spacing: -.011em; }
 /* ---------- liquid glass: a soft scene behind everything, frosted layers on top.
    Light catches the top edge of each surface; heavier glass for structure, lighter for content. */
 :root {
-  --scene: #E6ECEA;
+  --scene: #EEE9E0;
   --glass-frame: rgba(250,252,251,.38); --glass-rail: rgba(250,252,251,.52); --glass-card: rgba(255,255,255,.56);
   --glass-card-hi: rgba(255,255,255,.5); --glass-inner: rgba(255,255,255,.42); --glass-raised: rgba(255,255,255,.86);
-  --glass-rim: rgba(255,255,255,.62); --glass-edge-hi: rgba(255,255,255,.92); --glass-edge-lo: rgba(19,48,45,.1);
-  --glass-gloss: rgba(255,255,255,.5); --glass-shadow: 10 40 36; --pick: #ffffff; --pick-ink: #13211f;
+  --glass-rim: rgba(255,250,236,.66); --glass-edge-hi: rgba(255,255,255,.92); --glass-edge-lo: rgba(19,48,45,.1);
+  --glass-gloss: rgba(255,255,255,.5); --glass-shadow: 60 30 20; --pick: #ffffff; --pick-ink: #13211f;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --scene: #0A1110;
+  --scene: #0F0B0C;
   --glass-frame: rgba(22,32,30,.5); --glass-rail: rgba(24,34,32,.6); --glass-card: rgba(40,52,50,.5);
   --glass-card-hi: rgba(110,130,126,.18); --glass-inner: rgba(60,74,72,.42); --glass-raised: rgba(70,86,83,.85);
-  --glass-rim: rgba(220,240,236,.16); --glass-edge-hi: rgba(230,245,242,.28); --glass-edge-lo: rgba(0,0,0,.35);
+  --glass-rim: rgba(236,214,170,.18); --glass-edge-hi: rgba(230,245,242,.28); --glass-edge-lo: rgba(0,0,0,.35);
   --glass-gloss: rgba(230,245,242,.08); --glass-shadow: 0 0 0; --pick: #EEF1F0; --pick-ink: #0b1716; } }
 :root[data-theme="dark"] {
-  --scene: #0A1110;
+  --scene: #0F0B0C;
   --glass-frame: rgba(22,32,30,.5); --glass-rail: rgba(24,34,32,.6); --glass-card: rgba(40,52,50,.5);
   --glass-card-hi: rgba(110,130,126,.18); --glass-inner: rgba(60,74,72,.42); --glass-raised: rgba(70,86,83,.85);
-  --glass-rim: rgba(220,240,236,.16); --glass-edge-hi: rgba(230,245,242,.28); --glass-edge-lo: rgba(0,0,0,.35);
+  --glass-rim: rgba(236,214,170,.18); --glass-edge-hi: rgba(230,245,242,.28); --glass-edge-lo: rgba(0,0,0,.35);
   --glass-gloss: rgba(230,245,242,.08); --glass-shadow: 0 0 0; --pick: #EEF1F0; --pick-ink: #0b1716; }
 
 body:not(.panel-body) { background: var(--scene); }
 body:not(.panel-body)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(60% 55% at 8% 4%, rgba(24,115,115,.42), transparent 70%),
-    radial-gradient(45% 45% at 92% 10%, rgba(208,178,108,.48), transparent 70%),
-    radial-gradient(55% 60% at 78% 96%, rgba(10,120,107,.36), transparent 72%),
-    radial-gradient(40% 40% at 4% 92%, rgba(86,15,18,.16), transparent 70%),
-    linear-gradient(160deg, #EEF2F0, #DCE5E2); }
+    radial-gradient(55% 50% at 6% 4%, rgba(24,115,115,.36), transparent 70%),
+    radial-gradient(50% 50% at 94% 8%, rgba(208,178,108,.58), transparent 70%),
+    radial-gradient(40% 40% at 50% 55%, rgba(208,178,108,.18), transparent 70%),
+    radial-gradient(55% 55% at 88% 98%, rgba(86,15,18,.34), transparent 72%),
+    radial-gradient(45% 45% at 2% 96%, rgba(120,30,38,.22), transparent 70%),
+    linear-gradient(160deg, #F4F1EA, #E6E0D6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:not(.panel-body)::before {
-  background: radial-gradient(60% 55% at 8% 4%, rgba(24,115,115,.5), transparent 70%), radial-gradient(45% 45% at 92% 10%, rgba(208,178,108,.22), transparent 70%),
-    radial-gradient(55% 60% at 78% 96%, rgba(10,120,107,.4), transparent 72%), radial-gradient(40% 40% at 4% 92%, rgba(86,15,18,.35), transparent 70%), linear-gradient(160deg, #0d1615, #070c0b); } }
+  background: radial-gradient(55% 50% at 6% 4%, rgba(24,115,115,.42), transparent 70%), radial-gradient(50% 50% at 94% 8%, rgba(208,178,108,.3), transparent 70%),
+    radial-gradient(60% 60% at 86% 98%, rgba(110,20,28,.62), transparent 72%), radial-gradient(45% 45% at 2% 96%, rgba(86,15,18,.5), transparent 70%), linear-gradient(160deg, #141112, #0a0809); } }
 :root[data-theme="dark"] body:not(.panel-body)::before {
-  background: radial-gradient(60% 55% at 8% 4%, rgba(24,115,115,.5), transparent 70%), radial-gradient(45% 45% at 92% 10%, rgba(208,178,108,.22), transparent 70%),
-    radial-gradient(55% 60% at 78% 96%, rgba(10,120,107,.4), transparent 72%), radial-gradient(40% 40% at 4% 92%, rgba(86,15,18,.35), transparent 70%), linear-gradient(160deg, #0d1615, #070c0b); }
+  background: radial-gradient(55% 50% at 6% 4%, rgba(24,115,115,.42), transparent 70%), radial-gradient(50% 50% at 94% 8%, rgba(208,178,108,.3), transparent 70%),
+    radial-gradient(60% 60% at 86% 98%, rgba(110,20,28,.62), transparent 72%), radial-gradient(45% 45% at 2% 96%, rgba(86,15,18,.5), transparent 70%), linear-gradient(160deg, #141112, #0a0809); }
 
 /* one recipe for every frosted surface */
 .navbar-in, .sidebar, .main, .tabbar, .group, .card, .kpi, .table-wrap, .plan-wrap, .si-fields, .sheet {
@@ -464,7 +465,7 @@ body:not(.panel-body)::before { content: ""; position: fixed; inset: 0; z-index:
 }
 /* the selected item is a bright pill that slides between items */
 .dock-ind { position: absolute; inset: 0 auto auto 0; z-index: 0; pointer-events: none; border-radius: 999px; background: var(--pick);
-  box-shadow: inset 0 1px 0 var(--glass-edge-hi), 0 3px 10px rgb(var(--glass-shadow) / 16%); visibility: hidden; }
+  box-shadow: inset 0 0 0 1px rgba(208,178,108,.55), inset 0 1px 0 var(--glass-edge-hi), 0 3px 10px rgb(var(--glass-shadow) / 16%); visibility: hidden; }
 .dock-ind.ready { visibility: visible; transition: transform .42s cubic-bezier(.32,.72,0,1), width .42s cubic-bezier(.32,.72,0,1), height .42s cubic-bezier(.32,.72,0,1); }
 .has-ind a[aria-current="page"], .has-ind a[aria-current="page"] svg, .has-ind a[aria-current="page"] .count { background: transparent; color: var(--pick-ink) !important; }
 .has-ind a[aria-current="page"] { font-weight: 650; }
@@ -486,10 +487,15 @@ body:not(.panel-body)::before { content: ""; position: fixed; inset: 0; z-index:
 .kpi { min-height: 116px; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; }
 .kpi-v { font-size: clamp(26px, 2.5vw, 36px); letter-spacing: -.05em; }
 /* the lead figure gets the deep green tile */
-.kpis:not(.kpis + .kpis) > .kpi:first-child { color: #fff; border-color: rgba(196,248,231,.5);
-  background: radial-gradient(ellipse at 5% -20%, #3a9381, transparent 68%), linear-gradient(145deg, #1e7461, #08443a);
-  box-shadow: inset 0 1px 2px rgba(214,252,240,.45), 0 8px 20px rgba(19,78,64,.22); }
-.kpis:not(.kpis + .kpis) > .kpi:first-child .kpi-l, .kpis:not(.kpis + .kpis) > .kpi:first-child .t-cap { color: rgba(228,245,239,.86); }
+.kpis:not(.kpis + .kpis) > .kpi:first-child { color: #fff; border-color: rgba(232,205,150,.55);
+  background: radial-gradient(ellipse at 8% -20%, rgba(208,178,108,.55), transparent 62%), linear-gradient(145deg, #7a1d24, #3d0a0d);
+  box-shadow: inset 0 1px 2px rgba(255,226,180,.45), 0 8px 22px rgba(86,15,18,.3); }
+.kpis:not(.kpis + .kpis) > .kpi:first-child .kpi-l, .kpis:not(.kpis + .kpis) > .kpi:first-child .t-cap { color: rgba(250,232,214,.86); }
+.kpis:not(.kpis + .kpis) > .kpi:nth-child(4) { color: #2a2112; border-color: rgba(255,240,205,.7);
+  background: radial-gradient(ellipse at 10% -20%, rgba(255,246,220,.85), transparent 60%), linear-gradient(145deg, #e3c98b, #c19a4c);
+  box-shadow: inset 0 1px 2px rgba(255,250,235,.8), 0 8px 22px rgba(150,110,40,.25); }
+.kpis:not(.kpis + .kpis) > .kpi:nth-child(4) .kpi-l, .kpis:not(.kpis + .kpis) > .kpi:nth-child(4) .t-cap { color: rgba(42,33,18,.72); }
+.kpis:not(.kpis + .kpis) > .kpi:nth-child(4) .kpi-v { color: #2a2112 !important; }
 .kpis:not(.kpis + .kpis) > .kpi:first-child .kpi-v { color: #fff !important; }
 .icon-tile { background: var(--glass-inner) !important; box-shadow: inset 0 1px 0 var(--glass-gloss); }
 .btn-gray, .chip, .seg, .input, select.input, .search, .stepper { background: var(--glass-inner); }

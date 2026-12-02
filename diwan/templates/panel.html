@@ -20,6 +20,25 @@
     <div class="pn-actions" id="pn-actions"></div>
     <div class="pn-offline" id="pn-offline" hidden></div>
   </section>
+  <!-- Screen saver: after a quiet spell the panel settles into a calm full-screen scene. A tap anywhere wakes it. -->
+  <section class="pn-amb" id="pn-amb" aria-hidden="true">
+    <div class="pn-amb-light" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="pn-amb-in" id="pn-amb-in">
+      <div class="pn-amb-top"><span id="pn-amb-room"></span><span class="num" id="pn-amb-clock"></span></div>
+      <div class="pn-amb-mid">
+        <div class="pn-amb-ring" id="pn-amb-ringbox">
+          <svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="90"/><circle class="arc" id="pn-amb-arc" cx="100" cy="100" r="90" pathLength="100"/></svg>
+          <div class="pn-amb-ring-c"><b class="num" id="pn-amb-left"></b><span id="pn-amb-left-sub"></span></div>
+        </div>
+        <div class="pn-amb-text">
+          <div class="pn-amb-kicker" id="pn-amb-kicker"></div>
+          <div class="pn-amb-title" id="pn-amb-title"></div>
+          <div class="pn-amb-sub" id="pn-amb-sub"></div>
+        </div>
+      </div>
+      <div class="pn-amb-hint" id="pn-amb-hint"></div>
+    </div>
+  </section>
   <aside class="pn-side">
     <div class="pn-notice" id="pn-notice" hidden></div>
     <div class="pn-side-h"><span data-t="today">Today</span><span class="num" id="pn-cap"></span></div>
