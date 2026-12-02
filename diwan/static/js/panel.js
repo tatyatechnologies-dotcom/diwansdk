@@ -1,0 +1,200 @@
+/* Door panel. Polls every 2 s; if the network drops it keeps the last known state, dims it and says when. */
+(async function () {
+  "use strict";
+  const roomId = Number(document.getElementById("pn").dataset.room);
+  await I.boot();
+  const { h, t, api } = I;
+  const $ = (id) => document.getElementById(id);
+  let last = null, lastOk = 0, langSet = false, brandV = null, noticeAt = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let touch = null, focusId = null;
+  $("pn-status").addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, at: Date.now() }; });
+  window.diwanRefresh = () => poll();   // the Delta app calls this after a card is read
+
+  function clock() { $("pn-clock").textContent = I.time(Date.now() / 1000); }
+  setInterval(clock, 1000); clock();
+
+  async function poll() {
+    try {
+      const d = await api(`/api/panel/${roomId}`);
+      last = d; lastOk = Date.now();
+      if (!langSet && !new URLSearchParams(location.search).get("lang")) { I.setLang(d.room.panel_lang, { local: true }); langSet = true; }
+      render(d, false);
+    } catch (e) {
+      if (last) render(last, true);
+    }
+  }
+  const qp = new URLSearchParams(location.search).get("lang");
+  if (qp) I.setLang(qp, { local: true });
+
+  async function brandLoad(v) {
+    brandV = v;
+    try {
+      const b = await api(`/api/panel/${roomId}/logo`);
+      I.wording(b.strings);
+      const img = $("pn-logo");
+      img.hidden = !b.logo; if (b.logo) img.src = b.logo;
+      I.setLang(I.lang, { local: true });
+    } catch (e) { brandV = null; }
+  }
+
+  function render(d, stale) {
+    if (d.tz) I.tz = d.tz;   // a panel has no signed-in person, so the building's time zone comes with the room state
+    // the Delta app drives the light ring from the room state
+    try { if (window.DiwanDevice) window.DiwanDevice.setState(stale ? "offline" : d.state); } catch (e) { /* not on a Delta */ }
+    if (d.brand) {
+      document.body.dataset.theme = d.brand.theme;
+      $("pn-org").textContent = I.lang === "ar" && d.brand.org_name_ar ? d.brand.org_name_ar : d.brand.org_name;
+      if (brandV !== d.brand.v) brandLoad(d.brand.v);
+    }
+    const nb = $("pn-notice"), ns = d.notices || [];
+    nb.hidden = !ns.length;
+    if (ns.length) {
+      const n = ns[Math.floor(Date.now() / 8000) % ns.length];   // several notices take turns, 8 s each
+      nb.replaceChildren(h("div", { class: "t" }, I.lang === "ar" && n.title_ar ? n.title_ar : n.title),
+        h("div", { class: "m" }, I.lang === "ar" && n.body_ar ? n.body_ar : n.body));
+    }
+    const near = $("pn-nearby"), nr = stale ? [] : d.nearby || [];
+    near.hidden = !nr.length;
+    if (nr.length) near.replaceChildren(h("span", {}, t("free_nearby") + ":"), ...nr.map((r) => h("button", { type: "button", onclick: () => bookNearby(r) },
+      `${I.name(r)} · ${I.n(r.capacity)}`)));
+    const st = $("pn-status");
+    const was = st.dataset.state, wasColour = getComputedStyle(st).backgroundColor;
+    st.className = "pn-status st-" + d.state + (stale ? " stale" : "");
+    st.dataset.state = d.state;
+    if (was && was !== d.state && !stale) { wipe(st, wasColour); flip($("pn-state")); }
+    $("pn-room").textContent = I.name(d.room);
+    $("pn-floor").textContent = I.name(d.room, "floor");
+    $("pn-state").textContent = I.stateLabel(d.state);
+    $("pn-cap").textContent = `${I.n(d.room.capacity)} ${t("seats")}`;
+    $("pn-eq").textContent = d.room.equipment.map(t).join(" · ");
+    const det = $("pn-detail");
+    const cur = d.current, nx = d.next;
+    const label = (b) => (b.private ? t("private_meeting") : b.title || "Meeting");
+    if (cur) det.textContent = [label(cur), cur.private ? null : I.name(cur, "host"), I.range(cur.start, cur.end)].filter(Boolean).join(" · ");
+    else if (d.state === "closed") det.textContent = "";
+    else if (nx) det.textContent = `${t("free_until")} ${I.time(nx.start)} · ${t("next")}: ${label(nx)}`;
+    else det.textContent = t("free_all_day");
+
+    const acts = $("pn-actions"); acts.innerHTML = "";
+    if (!stale) {
+      if ((d.state === "free" || d.state === "soon") && !d.restricted) acts.append(btn(t("walkin"), walkin));
+      if ((d.state === "free" || d.state === "soon") && d.restricted) acts.append(h("span", { style: "opacity:.85;font-size:18px" }, t("restricted_room")));
+      if (d.state === "checkin") acts.append(btn(t("checkin"), () => act("checkin")));
+      if (d.state === "busy") { acts.append(btn(t("extend"), extendSheet)); acts.append(btn(t("end_early"), () => act("end"), "ghost")); }
+    }
+    const off = $("pn-offline");
+    off.hidden = !stale;
+    if (stale) off.textContent = `${t("connection_lost")} ${t("last_updated")} ${I.time(lastOk / 1000)}.`;
+
+    // today list
+    const list = $("pn-list"); list.innerHTML = "";
+    const items = d.today.filter((b) => b.status !== "pending");
+    if (!items.length) list.append(h("div", { class: "pn-empty" }, t("free_all_day")));
+    items.forEach((b) => {
+      const s = b.status === "checked_in" ? "busy" : b.end <= d.now || b.status === "ended" ? "closed" : b.start <= d.now ? "checkin" : "free";
+      list.append(h("div", { class: `pn-item st-${s}${b.end <= d.now ? " past" : ""}` },
+        h("div", { class: "t" }, label(b)), h("div", { class: "m num" }, [I.range(b.start, b.end), b.private ? null : I.name(b, "host")].filter(Boolean).join(" · "))));
+    });
+    const live = items.find((b) => b.end > d.now);
+    if (live && live.id !== focusId) {   // bring the current or next meeting to the middle of the list
+      focusId = live.id;
+      const el = list.children[items.indexOf(live)];
+      list.scrollTo({ top: el.offsetTop - (list.clientHeight - el.offsetHeight) / 2, behavior: calm ? "auto" : "smooth" });
+    }
+    wheel();
+    // timeline
+    const [a, z] = d.day, span = z - a;
+    const tl = $("pn-tl"); tl.innerHTML = "";
+    items.forEach((b) => {
+      const l = Math.max(0, (b.start - a) / span) * 100, w = Math.max(0.6, (Math.min(b.end, z) - Math.max(b.start, a)) / span * 100);
+      const s = b.status === "checked_in" ? "var(--s-busy)" : b.end <= d.now ? "var(--gray)" : "var(--tint)";
+      tl.append(h("div", { class: "blk", style: `inset-inline-start:${l}%;width:${w}%;--st:${s}` }));
+    });
+    if (d.now > a && d.now < z) tl.append(h("div", { class: "now", style: `inset-inline-start:${(d.now - a) / span * 100}%` }));
+    const sc = $("pn-scale"); sc.innerHTML = "";
+    for (let hr = d.rules.hours_start; hr <= d.rules.hours_end; hr += 3) sc.append(h("span", {}, I.n(hr)));
+    const qr = $("pn-qr");
+    const target = `${location.origin}/c/room/${roomId}`;
+    if (qr.dataset.src !== target) { qr.src = `/api/qr.svg?data=${encodeURIComponent(target)}`; qr.dataset.src = target; }
+  }
+
+  /* The new state colour is already in place. The old colour sits on top and opens up from the point last touched. */
+  function wipe(st, colour) {
+    if (calm) return;
+    const r = st.getBoundingClientRect();
+    const near = touch && Date.now() - touch.at < 4000;
+    const x = near ? touch.x - r.left : r.width / 2, y = near ? touch.y - r.top : r.height;
+    const max = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+    const w = h("div", { class: "pn-wipe", style: `background:${colour};--x:${x}px;--y:${y}px;--max:${Math.ceil(max)}px` });
+    st.prepend(w);
+    const done = () => w.remove();
+    w.addEventListener("animationend", done);
+    setTimeout(done, 900);   // never leave the old colour behind
+  }
+  function flip(el) { if (calm) return; el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip"); }
+  /* A long day list turns like a drum: the middle row faces you, the rows above and below lean away. */
+  function wheel() {
+    const list = $("pn-list"), rows = [...list.children];
+    const on = !calm && list.scrollHeight > list.clientHeight + 4;
+    const half = list.clientHeight / 2, mid = list.scrollTop + half;
+    rows.forEach((el) => {
+      if (!on) { el.style.transform = ""; return; }
+      const k = Math.max(-1, Math.min(1, (el.offsetTop + el.offsetHeight / 2 - mid) / half));
+      el.style.transform = `rotateX(${(-k * 34).toFixed(1)}deg) scale(${(1 - Math.abs(k) * 0.07).toFixed(3)})`;
+    });
+  }
+  let ticking = false;
+  $("pn-list").addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; wheel(); }); } }, { passive: true });
+
+  function btn(label, fn, cls) { return h("button", { type: "button", class: cls || "", onclick: fn }, label); }
+
+  async function act(a, minutes, pin) {
+    if (a !== "walkin" && !pin && last && last.current && last.current.pin_required) return pinPad((p) => act(a, minutes, p));
+    const q = new URLSearchParams();
+    if (minutes) q.set("minutes", minutes);
+    if (pin) q.set("pin", pin);
+    try { const d = await api(`/api/panel/${roomId}/${a}${q.size ? "?" + q : ""}`, { method: "POST" }); last = d; render(d, false); }
+    catch (e) { I.toast(e.message, true); }
+  }
+  function bookNearby(r) {
+    chooser(I.name(r), [[30, t("book_for_30")]], async () => {
+      try { await api(`/api/panel/${r.id}/walkin?minutes=30`, { method: "POST" }); I.toast(`${t("booked_ok")} · ${I.name(r)}`); poll(); }
+      catch (e) { I.toast(e.message, true); }
+    });
+  }
+  function pinPad(done) {
+    let pin = "";
+    const dots = h("div", { class: "pn-pin", "aria-live": "polite" });
+    const wrap = h("div", { class: "pn-sheet", role: "dialog", "aria-label": t("pin_title") });
+    const key = (label, fn, cls) => h("button", { type: "button", class: cls || "", onclick: fn }, label);
+    const draw = () => dots.replaceChildren(...[...pin].map(() => h("i")));
+    const box = h("div", {}, h("h2", {}, t("pin_title")), dots,
+      h("div", { class: "grid" }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(I.n(n), () => { if (pin.length < 8) { pin += n; draw(); } })),
+        key("⌫", () => { pin = pin.slice(0, -1); draw(); }), key(I.n(0), () => { if (pin.length < 8) { pin += "0"; draw(); } }),
+        key(t("ok"), () => { if (pin.length >= 4) { wrap.remove(); done(pin); } }, "pri")),
+      h("button", { type: "button", style: "width:100%;margin-top:10px", onclick: () => wrap.remove() }, t("cancel")));
+    wrap.append(box); wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    document.body.append(wrap);
+  }
+
+  function chooser(title, options, fn) {
+    const wrap = h("div", { class: "pn-sheet", role: "dialog", "aria-label": title });
+    const box = h("div", {}, h("h2", {}, title), h("div", { class: "grid" }, ...options.map(([v, l]) => h("button", { type: "button", class: "pri", onclick: () => { wrap.remove(); fn(v); } }, l))),
+      h("button", { type: "button", style: "width:100%;margin-top:10px", onclick: () => wrap.remove() }, t("cancel")));
+    wrap.append(box); wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+    document.body.append(wrap);
+  }
+  function walkin() {
+    const until = last && last.free_until;
+    const opts = [[15, "15"], [30, "30"], [60, "60"]].filter(([m]) => !until || Date.now() / 1000 + m * 60 <= until + 60);
+    if (!opts.length) return act("walkin", 15);
+    chooser(`${t("walkin")} · ${t("minutes")}`, opts.map(([m, l]) => [m, `${I.n(Number(l))} ${t("minutes")}`]), (m) => act("walkin", m));
+  }
+  function extendSheet() { chooser(t("extend"), [[15, `+${I.n(15)}`], [30, `+${I.n(30)}`], [60, `+${I.n(60)}`]], (m) => act("extend", m)); }
+
+  $("pn-issue").onclick = () => chooser(t("report_issue"), [["screen", t("screen")], ["video", t("video")], ["cleaning", "Cleaning"], ["temperature", "Temp"], ["furniture", "Furniture"], ["other", "Other"]],
+    async (kind) => { try { await api(`/api/panel/${roomId}/issue`, { method: "POST", body: { kind } }); I.toast(t("issue_sent")); } catch (e) { I.toast(e.message, true); } });
+
+  poll(); setInterval(poll, 2000);
+})();

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Rooms · Diwan{% endblock %}
+{% block bodyclass %}panel-body{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/panel.css?v={{ static_v }}">{% endblock %}
+{% block nav %}{% endblock %}
+{% block body %}
+<main class="bd" id="bd" data-floor="{{ floor_id }}" aria-live="polite">
+  <div class="bd-top"><span><img id="bd-logo" alt="" hidden><span id="bd-title"></span></span><span class="num" id="bd-clock"></span></div>
+  <div class="bd-notices" id="bd-notices"></div>
+  <div class="bd-grid" id="bd-grid"></div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/static/js/board.js?v={{ static_v }}"></script>{% endblock %}

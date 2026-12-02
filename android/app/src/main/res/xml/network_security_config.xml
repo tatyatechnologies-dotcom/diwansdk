@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trust: the system CAs plus CAs installed on the device. As device owner the setup screen installs the
+  client's private CA into the device store; DISALLOW_CONFIG_CREDENTIALS stops anyone else adding one.
+
+  Cleartext: allowed here only so that the admin can tick "allow http on a closed network". The app itself
+  refuses any http URL unless that box is ticked, and the WebView and the card client only ever talk to
+  the one configured server origin (see net/OriginPolicy.kt).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

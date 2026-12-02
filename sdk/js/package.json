@@ -1,0 +1,23 @@
+{
+  "name": "@diwan/sdk",
+  "version": "0.1.0",
+  "description": "JavaScript client for the Diwan room and desk booking API",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": ["src", "index.d.ts", "README.md"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "sideEffects": false,
+  "license": "UNLICENSED"
+}

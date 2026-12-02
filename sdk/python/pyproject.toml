@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diwan-sdk"
+version = "0.1.0"
+description = "Python client for the Diwan room and desk booking API"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools]
+packages = ["diwan_sdk"]
+
+[tool.setuptools.package-data]
+diwan_sdk = ["py.typed"]
