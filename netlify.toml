@@ -1,6 +1,8 @@
-# Netlify builds the static showcase from this repo. No settings needed in the Netlify UI.
+# Netlify builds a browser-only preview from this repo: the website, plus the staff app, the dashboard and the door
+# panels answering from recorded data (scripts/build_static.py). No settings needed in the Netlify UI.
+# A real installation runs the Diwan server (./run.sh); Netlify cannot run that.
 [build]
-  command = "python3 showcase/build.py"
+  command = "pip install -r requirements.txt httpx==0.29.0 && python3 showcase/build.py && python3 scripts/build_static.py"
   publish = "dist"
 
 [build.environment]
