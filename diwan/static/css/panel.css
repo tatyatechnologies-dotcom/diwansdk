@@ -156,10 +156,15 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 
 /* Screen saver and meeting-in-progress scene. Same state colour, with slow soft light moving across it. */
 .pn-amb { position: absolute; inset: 0; z-index: 20; display: flex; color: var(--ink); background: var(--st);
-  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .8s ease, visibility 0s linear .8s; overflow: hidden; }
-.pn.asleep .pn-amb { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 1.2s ease, visibility 0s; }
-.pn.asleep > :not(.pn-amb) { transform: scale(.97); filter: blur(6px); transition: transform 1.2s cubic-bezier(.32,.72,0,1), filter 1.2s; }
-.pn > .pn-status, .pn > .pn-side { transition: transform .6s cubic-bezier(.32,.72,0,1), filter .6s; }
+  opacity: 0; visibility: hidden; pointer-events: none; overflow: hidden;
+  /* Entering the room: on a tap the scene rushes towards you and clears, as if you walked through the doorway,
+     and the panel behind comes forward to meet you. Going back to sleep plays the same path in reverse. */
+  transform: scale(1.9); transform-origin: 50% 62%; filter: blur(10px);
+  transition: opacity .75s ease .1s, transform .9s cubic-bezier(.5,0,.75,.2), filter .9s ease, visibility 0s linear .9s; }
+.pn.asleep .pn-amb { opacity: 1; visibility: visible; pointer-events: auto; transform: none; filter: none;
+  transition: opacity 1.2s ease, transform 1.2s cubic-bezier(.32,.72,0,1), filter 1.2s ease, visibility 0s; }
+.pn.asleep > :not(.pn-amb) { transform: scale(.86); filter: blur(8px); opacity: .4; transition: transform 1.2s cubic-bezier(.32,.72,0,1), filter 1.2s, opacity 1.2s; }
+.pn > .pn-status, .pn > .pn-side { transition: transform .9s cubic-bezier(.32,.72,0,1) .15s, filter .9s ease .15s, opacity .7s ease .15s; }
 .pn-amb-light { position: absolute; inset: -20%; pointer-events: none; }
 .pn-amb-light i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 62%); }
@@ -205,6 +210,8 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @media (prefers-reduced-motion: reduce) {
   .pn-amb-light i, .pn-amb-hint, .pn-amb-kicker::before { animation: none; }
   .pn.asleep > :not(.pn-amb) { transform: none; filter: none; }
+  .pn-amb { transform: none; filter: none; transition: opacity .4s ease, visibility 0s linear .4s; }
+  .pn.asleep .pn-amb { transition: opacity .4s ease, visibility 0s; }
 }
 
 /* An Omani fort (after Nizwa's round tower and Bahla's walls) stands behind the host, on the far side of the words. */
@@ -217,6 +224,18 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @media (max-width: 760px) { .pn-amb-art { height: 34%; max-width: 100%; opacity: .5; } }
 /* The Diwan host stands in front of the ribbons, on the far side of the words, and breathes gently. */
 .pn-amb-host img { display: block; height: 100%; width: auto; user-select: none; }
+/* Three poses, one per kind of moment: he waves when the room is free, checks his watch when a meeting is
+   about to start or waiting for check-in, and asks for quiet while one is under way. They cross-fade. */
+.pn-amb-host .pose { transition: opacity .9s ease; }
+.pn-amb-host .pose-wave { height: 100%; position: relative; }
+.pn-amb-host .pose-soon, .pn-amb-host .pose-quiet { position: absolute; bottom: 0; left: 50%; translate: -50% 0; opacity: 0; }
+.pn-amb-host .pose-soon { animation: pn-nod 5s ease-in-out infinite; transform-origin: 50% 100%; }
+.pn-amb-host .pose-quiet { animation: pn-sway 6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes pn-nod { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(1.4deg); } 85% { transform: rotate(-.6deg); } }
+@keyframes pn-sway { 50% { transform: rotate(-1.2deg); } }
+.pn.st-soon .pose-wave, .pn.st-checkin .pose-wave, .pn.st-busy .pose-wave { opacity: 0; }
+.pn.st-soon .pose-soon, .pn.st-checkin .pose-soon, .pn.st-busy .pose-quiet { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .pn-amb-host .pose-soon, .pn-amb-host .pose-quiet { animation: none; } }
 /* his hand is its own layer behind the cuff, so it can wave around the wrist: a few waves, a rest, and again */
 .pn-amb-host .hand { position: absolute; inset: 0; transform-origin: 84.9% 37.2%; animation: pn-wave 6s ease-in-out infinite; }
 .pn-amb-host .body { position: relative; }
