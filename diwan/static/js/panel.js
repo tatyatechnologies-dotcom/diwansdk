@@ -34,8 +34,8 @@
   scene = scene % SCENES || Math.floor(Math.random() * SCENES);
   const sceneUrl = (n) => `/static/img/oman-${(n % SCENES) + 1}.webp`;
   new Image().src = sceneUrl(scene);
-  // The doorway: a door of light stands in the desert. It is dark at first, takes the room's colour, then shows the room's
-  // panel inside it. The view moves through it into the room.
+  // The doorway: a door of light stands in the land. It is dark at first, fills with the room's colour and a sweep of light,
+  // then opens from its centre onto the room's panel. The view moves through it into the room.
   function doors() {
     if (calm || document.querySelector(".pn-gate")) return false;
     const pn = $("pn"), land = h("div", { class: "land" });
@@ -47,12 +47,14 @@
     const w = 20 * u, hh = 34 * u, r = 2 * u, x = W / 2 - w / 2, y = H * 0.53 - hh / 2;
     land.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${hh - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - hh}a${r} ${r} 0 0 1 ${r} ${-r}Z")`;
     const stage = h("div", { class: "pn-gate", "aria-hidden": "true" },
-      h("div", { class: "view" }, land, h("i", { class: "pool" }), h("div", { class: "door" }, h("i", {}))));
+      h("div", { class: "view" }, land, h("i", { class: "pool" }), h("div", { class: "door" })));
+    // what shows through the opening before and behind the panel
+    const room = h("i", { class: "pn-void", style: `left:${x}px;top:${y}px;width:${w}px;height:${hh}px` });
     // the panel shrinks into the doorway about the door's centre, then grows in step with the view
     const parts = [$("pn-status"), document.querySelector(".pn-side")];
     parts.forEach((el) => { el.style.transformOrigin = `${W / 2 - el.offsetLeft}px ${H * 0.53 - el.offsetTop}px`; });
-    pn.append(stage); pn.dataset.enter = "1";
-    setTimeout(() => { stage.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2700);
+    pn.prepend(room); pn.append(stage); pn.dataset.enter = "1";
+    setTimeout(() => { stage.remove(); room.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2700);
     return true;
   }
   // A short full-panel confirmation after a booking action: a tick draws itself, with one line under it.
@@ -77,7 +79,8 @@
   setInterval(() => { if (IDLE > 0 && !asleep && Date.now() - lastTouch > IDLE * 1000) sleep(); }, 1000);
   // a slow drift of a few pixels keeps a still image from marking the screen
   setInterval(() => { const r = () => Math.round(Math.random() * 24 - 12); $("pn-amb-in").style.translate = `${r()}px ${r()}px`; }, 60000);
-  if (qs.get("ambient") === "1") setTimeout(sleep, 400);   // the Delta app calls this after a card is read
+  // A panel opens on the screen saver, so the host and the room's state are the first thing anyone sees; a tap walks in.
+  if (IDLE > 0 || qs.get("ambient") === "1") { $("pn").classList.add("boot"); sleep(); setTimeout(() => $("pn").classList.remove("boot"), 400); }
 
   function clock() { $("pn-clock").textContent = I.time(Date.now() / 1000); }
   setInterval(clock, 1000); clock();
@@ -86,7 +89,7 @@
     try {
       const d = await api(`/api/panel/${roomId}`);
       last = d; lastOk = Date.now();
-      if (!entered) { entered = true; if (qs.get("ambient") !== "1") setTimeout(() => { if (!asleep && last) { ambient(last, false); doors(); } }, 60); }
+      if (!entered) { entered = true; if (!asleep) setTimeout(() => { if (!asleep && last) { ambient(last, false); doors(); } }, 60); }
       if (!langSet && !new URLSearchParams(location.search).get("lang")) { I.setLang(d.room.panel_lang, { local: true }); langSet = true; }
       render(d, false);
     } catch (e) {

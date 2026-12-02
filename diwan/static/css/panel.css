@@ -293,7 +293,7 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @media (max-width: 760px) { .pn-amb-mid { justify-content: flex-start; padding-top: 6vh; } }
 
 /* Walking in. A door of light stands in the desert (the script picks a different scene each time). The opening is dark
-   at first, takes the room's colour, then clears: the room's panel sits inside it, small and far away. The view moves
+   at first, fills with the room's colour, then opens: the room's panel sits inside it, small and far away. The view moves
    through the door and the panel grows to fill the screen, locked to the same motion.
    Plays on a tap from the screen saver and when a panel first opens. */
 .pn-gate { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; animation: pn-gate-in .35s ease both, pn-gate-out .3s ease 2.25s forwards; }
@@ -303,7 +303,21 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 .pn-gate .door { position: absolute; left: 50%; top: 53%; width: 20vh; height: 34vh; translate: -50% -50%; border: .9vh solid #fff; border-radius: 2vh; overflow: hidden;
   box-shadow: 0 0 2.4vh #fff, 0 0 8vh rgba(255,246,220,.95), 0 0 22vh rgba(255,214,140,.7), 0 0 44vh rgba(255,200,120,.35), inset 0 0 3.4vh rgba(255,255,255,.85);
   animation: pn-door .8s cubic-bezier(.32,.72,0,1) both; }
-.pn-gate .door i { position: absolute; inset: 0; background: #060606; animation: pn-void 1.5s linear both; }
+/* Inside the door. A backdrop sits behind the panel and moves with the view: dark first, then the room's colour with depth
+   to it (gold light from above, shade below, a fine lattice) and a band of light crossing it. The panel fades in on top of
+   it, so the opening is never a flat colour while the view moves in. It clears once the panel fills the screen. */
+.pn-void { position: absolute; z-index: 0; border-radius: 2vh; pointer-events: none; overflow: hidden;
+  background:
+    linear-gradient(112deg, rgba(255,255,255,0) 38%, rgba(255,244,214,.55) 50%, rgba(255,255,255,0) 62%) 160% 0 / 260% 100% no-repeat,
+    radial-gradient(90% 55% at 50% 0%, rgba(208,178,108,.62), rgba(208,178,108,0) 70%),
+    radial-gradient(110% 60% at 50% 108%, rgba(0,0,0,.6), rgba(0,0,0,0) 70%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 .1vh, rgba(255,255,255,0) .1vh 1.5vh),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.07) 0 .1vh, rgba(255,255,255,0) .1vh 1.5vh),
+    var(--st);
+  animation: pn-sheen 1.3s cubic-bezier(.4,0,.2,1) .6s both, pn-land 1.1s cubic-bezier(.32,.72,0,1) backwards,
+    pn-fly 1.3s cubic-bezier(.7,0,.2,1) 1.1s forwards, pn-gate-out .55s ease 1.55s forwards; }
+.pn-void::before { content: ""; position: absolute; inset: 0; background: #060606; animation: pn-gate-out .5s ease .55s forwards; }
+@keyframes pn-sheen { to { background-position: -60% 0, 0 0, 0 0, 0 0, 0 0, 0 0; } }
 .pn-gate .pool { position: absolute; left: 50%; top: calc(53% + 17vh); width: 64vh; height: 13vh; translate: -50% -42%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,250,232,.95), rgba(255,226,160,.5) 50%, transparent); filter: blur(1.4vh);
   animation: pn-gate-in .8s ease both; }
@@ -312,10 +326,11 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @keyframes pn-land { from { transform: scale(1.1); } }
 @keyframes pn-fly { to { transform: scale(10); } }
 @keyframes pn-door { from { opacity: 0; filter: brightness(2.5); } }
-@keyframes pn-void { 0%, 47% { background: #060606; opacity: 1; } 73% { background: var(--st); opacity: 1; } 100% { background: var(--st); opacity: 0; } }
 /* the screen saver clears quickly; the panel starts at a tenth of its size inside the door (the script sets its origin to the door's centre) */
 .pn[data-enter] .pn-amb { transition: opacity .3s ease, visibility 0s linear .3s; }
-.pn[data-enter] > .pn-status, .pn[data-enter] > .pn-side { animation: pn-arrive 1.3s cubic-bezier(.7,0,.2,1) 1.1s both; }
+.pn[data-enter] > .pn-status, .pn[data-enter] > .pn-side { animation: pn-arrive 1.3s cubic-bezier(.7,0,.2,1) 1.1s both, pn-gate-in .45s ease 1s backwards; }
+/* a panel opens straight onto the screen saver, with no fade from an empty panel */
+.pn.boot .pn-amb { transition: none; }
 @keyframes pn-arrive { from { transform: scale(.1); } }
 
 /* A meeting in the room: one glass card with the time left on a dial, who holds the room, and how far along it is. */
