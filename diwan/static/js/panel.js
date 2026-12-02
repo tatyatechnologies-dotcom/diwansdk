@@ -246,6 +246,20 @@
       catch (e) { I.toast(e.message, true); }
     });
   }
+  // Sheets grow out of the spot that was pressed and shrink back to it, so it is clear where they came from.
+  let pressAt = null;
+  document.addEventListener("pointerdown", (e) => { pressAt = { x: e.clientX, y: e.clientY }; }, true);
+  function openSheet(wrap, box) {
+    wrap.append(box); wrap.onclick = (e) => { if (e.target === wrap) closeSheet(wrap); };
+    document.body.append(wrap);
+    // offsetLeft and offsetTop ignore the opening scale, so the origin is the pressed spot in the card's own space
+    if (pressAt) box.style.transformOrigin = `${pressAt.x - box.offsetLeft}px ${pressAt.y - box.offsetTop}px`;
+  }
+  function closeSheet(wrap, then) {
+    if (wrap.classList.contains("out")) return;
+    wrap.classList.add("out");
+    setTimeout(() => { wrap.remove(); if (then) then(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200);
+  }
   function pinPad(done) {
     let pin = "";
     const dots = h("div", { class: "pn-pin", "aria-live": "polite" });
@@ -255,28 +269,31 @@
     const box = h("div", {}, h("h2", {}, t("pin_title")), dots,
       h("div", { class: "grid" }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(I.n(n), () => { if (pin.length < 8) { pin += n; draw(); } })),
         key("⌫", () => { pin = pin.slice(0, -1); draw(); }), key(I.n(0), () => { if (pin.length < 8) { pin += "0"; draw(); } }),
-        key(t("ok"), () => { if (pin.length >= 4) { wrap.remove(); done(pin); } }, "pri")),
-      h("button", { type: "button", style: "width:100%;margin-top:10px", onclick: () => wrap.remove() }, t("cancel")));
-    wrap.append(box); wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
-    document.body.append(wrap);
+        key(t("ok"), () => { if (pin.length >= 4) closeSheet(wrap, () => done(pin)); }, "pri")),
+      h("button", { type: "button", class: "cancel", onclick: () => closeSheet(wrap) }, t("cancel")));
+    openSheet(wrap, box);
   }
 
-  function chooser(title, options, fn) {
+  // options: [value, label] or [value, big, small, note] for a tile with a large figure
+  function chooser(title, options, fn, sub) {
     const wrap = h("div", { class: "pn-sheet", role: "dialog", "aria-label": title });
-    const box = h("div", {}, h("h2", {}, title), h("div", { class: "grid" }, ...options.map(([v, l]) => h("button", { type: "button", class: "pri", onclick: () => { wrap.remove(); fn(v); } }, l))),
-      h("button", { type: "button", style: "width:100%;margin-top:10px", onclick: () => wrap.remove() }, t("cancel")));
-    wrap.append(box); wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
-    document.body.append(wrap);
+    const tile = ([v, big, small, note]) => h("button", { type: "button", class: small ? "pri opt" : "pri", onclick: () => closeSheet(wrap, () => fn(v)) },
+      ...(small ? [h("b", {}, big), h("span", {}, small), note ? h("small", {}, note) : ""] : [big]));
+    const box = h("div", {}, h("h2", {}, title), sub ? h("p", { class: "sub" }, sub) : "",
+      h("div", { class: "grid" + (options.length < 3 ? " few" : "") }, ...options.map(tile)),
+      h("button", { type: "button", class: "cancel", onclick: () => closeSheet(wrap) }, t("cancel")));
+    openSheet(wrap, box);
   }
   function walkin() {
-    const until = last && last.free_until;
-    const opts = [[15, "15"], [30, "30"], [60, "60"]].filter(([m]) => !until || Date.now() / 1000 + m * 60 <= until + 60);
+    const until = last && last.free_until, now = Date.now() / 1000;
+    const opts = [15, 30, 60].filter((m) => !until || now + m * 60 <= until + 60);
     if (!opts.length) return act("walkin", 15);
-    chooser(`${t("walkin")} · ${t("minutes")}`, opts.map(([m, l]) => [m, `${I.n(Number(l))} ${t("minutes")}`]), (m) => act("walkin", m));
+    chooser(t("walkin"), opts.map((m) => [m, I.n(m), t("minutes"), `${t("until")} ${I.time(now + m * 60)}`]), (m) => act("walkin", m),
+      last && last.room ? I.name(last.room) : "");
   }
-  function extendSheet() { chooser(t("extend"), [[15, `+${I.n(15)}`], [30, `+${I.n(30)}`], [60, `+${I.n(60)}`]], (m) => act("extend", m)); }
+  function extendSheet() { chooser(t("extend"), [15, 30, 60].map((m) => [m, `+${I.n(m)}`, t("minutes")]), (m) => act("extend", m)); }
 
-  $("pn-issue").onclick = () => chooser(t("report_issue"), [["screen", t("screen")], ["video", t("video")], ["cleaning", "Cleaning"], ["temperature", "Temp"], ["furniture", "Furniture"], ["other", "Other"]],
+  $("pn-issue").onclick = () => chooser(t("report_issue"), [["screen", t("screen")], ["video", t("video")], ["cleaning", t("cleaning")], ["temperature", t("temperature")], ["furniture", t("furniture")], ["other", t("other")]],
     async (kind) => { try { await api(`/api/panel/${roomId}/issue`, { method: "POST", body: { kind } }); I.toast(t("issue_sent")); } catch (e) { I.toast(e.message, true); } });
 
   poll(); setInterval(poll, 2000);
