@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import hashlib
+import os
 import io
 import json
 import random
@@ -330,7 +331,30 @@ _ensure_showcase()
 app.mount("/media", StaticFiles(directory=DIST / "media"), name="media")
 
 
+# Which screen the home page opens. The same code ships in three repositories (app, dashboard, panel); each sets this with a
+# one-word LANDING file beside run.sh, or DIWAN_LANDING. With neither, the home page is the showcase.
+_LANDINGS = {"app": "/app", "dashboard": "/console", "panel": "/panel"}
+
+
+def _landing() -> str | None:
+    word = os.environ.get("DIWAN_LANDING", "")
+    f = HERE.parent / "LANDING"
+    if not word and f.exists():
+        word = f.read_text(encoding="utf-8")
+    return _LANDINGS.get(word.strip().lower())
+
+
+LANDING = _landing()
+
+
 @app.get("/", include_in_schema=False)
+async def home():
+    if LANDING:
+        return RedirectResponse(LANDING, status_code=307)
+    return FileResponse(DIST / "index.html")
+
+
+@app.get("/showcase", include_in_schema=False)
 async def showcase():
     return FileResponse(DIST / "index.html")
 

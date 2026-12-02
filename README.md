@@ -18,7 +18,8 @@ The demo database seeds itself on first start (3 floors, 19 rooms, 72 desks, 10 
 
 | URL | What |
 |---|---|
-| `/` | Showcase: every device, panel states, demo videos (built from `showcase/`) |
+| `/` | Opens the screen named in the `LANDING` file (`app`, `dashboard` or `panel`); with no such file, the showcase |
+| `/showcase` | Showcase: every device, panel states, demo videos (built from `showcase/`) |
 | `/app` | Staff app: home, rooms, desks, people, bookings, visitors |
 | `/panel`, `/panel/<room>` | Door panel for a 10-inch landscape tablet |
 | `/console` | Admin console |
