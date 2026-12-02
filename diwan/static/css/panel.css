@@ -292,18 +292,18 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 }
 @media (max-width: 760px) { .pn-amb-mid { justify-content: flex-start; padding-top: 6vh; } }
 
-/* Walking in. A door of light stands in the desert, and it is a real opening: the room's panel sits inside it, small
-   and far away. The view moves through the door and the panel grows to fill the screen, locked to the same motion.
+/* Walking in. A door of light stands in the desert (the script picks a different scene each time). The opening is dark
+   at first, takes the room's colour, then clears: the room's panel sits inside it, small and far away. The view moves
+   through the door and the panel grows to fill the screen, locked to the same motion.
    Plays on a tap from the screen saver and when a panel first opens. */
-.pn-gate { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; animation: pn-gate-in .35s ease both, pn-gate-out .3s ease 1.95s forwards; }
+.pn-gate { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; animation: pn-gate-in .35s ease both, pn-gate-out .3s ease 2.25s forwards; }
 .pn-gate .view { position: absolute; inset: 0; transform-origin: 50% 53%;
-  animation: pn-land .8s cubic-bezier(.32,.72,0,1) backwards, pn-fly 1.3s cubic-bezier(.7,0,.2,1) .8s forwards; }
-.pn-gate .land { position: absolute; inset: 0; background: #20150c url(/static/img/desert.webp) center / cover no-repeat; }
+  animation: pn-land 1.1s cubic-bezier(.32,.72,0,1) backwards, pn-fly 1.3s cubic-bezier(.7,0,.2,1) 1.1s forwards; }
+.pn-gate .land { position: absolute; inset: 0; background: #20150c center / cover no-repeat; }
 .pn-gate .door { position: absolute; left: 50%; top: 53%; width: 20vh; height: 34vh; translate: -50% -50%; border: .9vh solid #fff; border-radius: 2vh; overflow: hidden;
   box-shadow: 0 0 2.4vh #fff, 0 0 8vh rgba(255,246,220,.95), 0 0 22vh rgba(255,214,140,.7), 0 0 44vh rgba(255,200,120,.35), inset 0 0 3.4vh rgba(255,255,255,.85);
   animation: pn-door .8s cubic-bezier(.32,.72,0,1) both; }
-.pn-gate .door i { position: absolute; inset: 0; background: radial-gradient(100% 60% at 50% 0%, rgba(255,255,255,.5), rgba(255,255,255,.06) 75%);
-  animation: pn-gate-out .5s ease .8s forwards; }
+.pn-gate .door i { position: absolute; inset: 0; background: #060606; animation: pn-void 1.5s linear both; }
 .pn-gate .pool { position: absolute; left: 50%; top: calc(53% + 17vh); width: 64vh; height: 13vh; translate: -50% -42%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,250,232,.95), rgba(255,226,160,.5) 50%, transparent); filter: blur(1.4vh);
   animation: pn-gate-in .8s ease both; }
@@ -312,9 +312,10 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @keyframes pn-land { from { transform: scale(1.1); } }
 @keyframes pn-fly { to { transform: scale(10); } }
 @keyframes pn-door { from { opacity: 0; filter: brightness(2.5); } }
+@keyframes pn-void { 0%, 47% { background: #060606; opacity: 1; } 73% { background: var(--st); opacity: 1; } 100% { background: var(--st); opacity: 0; } }
 /* the screen saver clears quickly; the panel starts at a tenth of its size inside the door (the script sets its origin to the door's centre) */
 .pn[data-enter] .pn-amb { transition: opacity .3s ease, visibility 0s linear .3s; }
-.pn[data-enter] > .pn-status, .pn[data-enter] > .pn-side { animation: pn-arrive 1.3s cubic-bezier(.7,0,.2,1) .8s both; }
+.pn[data-enter] > .pn-status, .pn[data-enter] > .pn-side { animation: pn-arrive 1.3s cubic-bezier(.7,0,.2,1) 1.1s both; }
 @keyframes pn-arrive { from { transform: scale(.1); } }
 
 /* A meeting in the room: one glass card with the time left on a dial, who holds the room, and how far along it is. */

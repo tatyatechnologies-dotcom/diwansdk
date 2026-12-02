@@ -27,10 +27,21 @@
     doors();
     asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
   }
-  // The doorway: a door of light stands in the desert, with the room's panel inside it. The view moves through it into the room.
+  // The desert changes on every entrance: the scenes go round in turn, and the next one is fetched ahead so it never pops in.
+  const SCENES = 4;
+  let scene = 0;
+  try { scene = Number(localStorage.getItem("pn-scene")) || 0; } catch (e) { /* storage may be off */ }
+  scene = scene % SCENES || Math.floor(Math.random() * SCENES);
+  const sceneUrl = (n) => `/static/img/desert-${(n % SCENES) + 1}.webp`;
+  new Image().src = sceneUrl(scene);
+  // The doorway: a door of light stands in the desert. It is dark at first, takes the room's colour, then shows the room's
+  // panel inside it. The view moves through it into the room.
   function doors() {
     if (calm || document.querySelector(".pn-gate")) return false;
     const pn = $("pn"), land = h("div", { class: "land" });
+    land.style.backgroundImage = `url(${sceneUrl(scene)})`;
+    scene = (scene + 1) % SCENES; new Image().src = sceneUrl(scene);
+    try { localStorage.setItem("pn-scene", String(scene)); } catch (e) { /* storage may be off */ }
     // the doorway is cut out of the desert, so what shows through it is the panel itself
     const W = pn.clientWidth, H = pn.clientHeight, u = innerHeight / 100;
     const w = 20 * u, hh = 34 * u, r = 2 * u, x = W / 2 - w / 2, y = H * 0.53 - hh / 2;
@@ -41,7 +52,7 @@
     const parts = [$("pn-status"), document.querySelector(".pn-side")];
     parts.forEach((el) => { el.style.transformOrigin = `${W / 2 - el.offsetLeft}px ${H * 0.53 - el.offsetTop}px`; });
     pn.append(stage); pn.dataset.enter = "1";
-    setTimeout(() => { stage.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2400);
+    setTimeout(() => { stage.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2700);
     return true;
   }
   // A short full-panel confirmation after a booking action: a tick draws itself, with one line under it.
