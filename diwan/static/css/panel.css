@@ -213,6 +213,7 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @media (min-width: 761px) {
   .pn-amb-mid { justify-content: flex-start; padding-inline-start: 2vw; }
   .pn-amb-ring { width: clamp(200px, 24vw, 300px); }
-  .pn-amb-text { max-width: 36vw; }
+  .pn-amb-text { max-width: 30vw; }
+  .pn-amb-title { font-size: clamp(40px, 5.2vw, 80px); }
 }
 @media (max-width: 760px) { .pn-amb-mid { justify-content: flex-start; padding-top: 6vh; } }
