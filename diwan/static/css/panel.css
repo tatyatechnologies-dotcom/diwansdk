@@ -256,32 +256,32 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 @media (prefers-reduced-motion: reduce) { .pn-amb-art { animation: none; } }
 @media (max-width: 760px) { .pn-amb-art { height: 34%; max-width: 100%; opacity: .5; } }
 /* The Diwan host stands in front of the ribbons, on the far side of the words, and breathes gently. */
-.pn-amb-host img { display: block; height: 100%; width: auto; user-select: none; }
+.pn-host img { display: block; height: 100%; width: auto; user-select: none; }
 /* Three poses, one per kind of moment: he waves when the room is free, checks his watch when a meeting is
    about to start or waiting for check-in, and asks for quiet while one is under way. They cross-fade. */
-.pn-amb-host .pose { transition: opacity .9s ease; }
-.pn-amb-host .pose-wave { height: 100%; position: relative; }
-.pn-amb-host .pose-soon, .pn-amb-host .pose-quiet { position: absolute; bottom: 0; left: 50%; translate: -50% 0; opacity: 0; }
-.pn-amb-host .pose-soon { animation: pn-nod 5s ease-in-out infinite; transform-origin: 50% 100%; }
-.pn-amb-host .pose-quiet { animation: pn-sway 6s ease-in-out infinite; transform-origin: 50% 100%; }
+.pn-host .pose { transition: opacity .9s ease; }
+.pn-host .pose-wave { height: 100%; position: relative; }
+.pn-host .pose-soon, .pn-host .pose-quiet { position: absolute; bottom: 0; left: 50%; translate: -50% 0; opacity: 0; }
+.pn-host .pose-soon { animation: pn-nod 5s ease-in-out infinite; transform-origin: 50% 100%; }
+.pn-host .pose-quiet { animation: pn-sway 6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes pn-nod { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(1.4deg); } 85% { transform: rotate(-.6deg); } }
 @keyframes pn-sway { 50% { transform: rotate(-1.2deg); } }
 .pn.st-soon .pose-wave, .pn.st-checkin .pose-wave, .pn.st-busy .pose-wave { opacity: 0; }
 .pn.st-soon .pose-soon, .pn.st-checkin .pose-soon, .pn.st-busy .pose-quiet { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .pn-amb-host .pose-soon, .pn-amb-host .pose-quiet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pn-host .pose-soon, .pn-host .pose-quiet { animation: none; } }
 /* his hand is its own layer behind the cuff, so it can wave around the wrist: a few waves, a rest, and again */
-.pn-amb-host .hand { position: absolute; inset: 0; transform-origin: 84.9% 37.2%; animation: pn-wave 6s ease-in-out infinite; }
-.pn-amb-host .body { position: relative; }
+.pn-host .hand { position: absolute; inset: 0; transform-origin: 84.9% 37.2%; animation: pn-wave 6s ease-in-out infinite; }
+.pn-host .body { position: relative; }
 @keyframes pn-wave { 0%, 46%, 100% { transform: rotate(0); } 8%, 24%, 40% { transform: rotate(-11deg); } 16%, 32% { transform: rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .pn-amb-host .hand { animation: none; } }
-.pn-amb-host { position: absolute; bottom: 0; inset-inline-end: 5vw; height: 80%; width: auto; pointer-events: none; user-select: none;
+@media (prefers-reduced-motion: reduce) { .pn-host .hand { animation: none; } }
+.pn-host { position: absolute; bottom: 0; inset-inline-end: 5vw; height: 80%; width: auto; pointer-events: none; user-select: none;
   filter: drop-shadow(0 24px 34px rgba(0,0,0,.28)); transform-origin: 50% 100%; animation: pn-host 7s ease-in-out infinite; }
-[dir="rtl"] .pn-amb-host { scale: -1 1; }
+[dir="rtl"] .pn-host { scale: -1 1; }
 @keyframes pn-host { 50% { transform: translateY(-1.2%) scale(1.012); } }
-.pn.asleep .pn-amb-host { animation: pn-host-in 1.4s cubic-bezier(.32,.72,0,1) both, pn-host 7s ease-in-out 1.4s infinite; }
+.pn.asleep .pn-host { animation: pn-host-in 1.4s cubic-bezier(.32,.72,0,1) both, pn-host 7s ease-in-out 1.4s infinite; }
 @keyframes pn-host-in { from { opacity: 0; transform: translateY(6%); } }
-@media (prefers-reduced-motion: reduce) { .pn-amb-host, .pn.asleep .pn-amb-host { animation: none; } }
-@media (max-width: 760px) { .pn-amb-host { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pn-host, .pn.asleep .pn-host { animation: none; } }
+@media (max-width: 760px) { .pn-host { display: none; } }
 .pn-amb-in { pointer-events: none; z-index: 1; }
 @media (min-width: 761px) {
   .pn-amb-mid { justify-content: flex-start; padding-inline-start: 2vw; }
@@ -291,3 +291,103 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
   .pn-amb-hint { align-self: flex-start; margin-inline-start: 2vw; }
 }
 @media (max-width: 760px) { .pn-amb-mid { justify-content: flex-start; padding-top: 6vh; } }
+
+/* Walking in. A door of light stands in the desert, filled with the room's colour. The view rushes through it
+   and the panel is on the other side. Plays on a tap from the screen saver and when a panel first opens. */
+.pn-gate { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; background: #20150c; animation: pn-gate-in .4s ease both; }
+.pn-gate .land { position: absolute; inset: 0; background: url(/static/img/desert.webp) center / cover no-repeat; transform-origin: 50% 53%;
+  animation: pn-land .75s cubic-bezier(.32,.72,0,1) both; }
+.pn-gate .door { position: absolute; left: 50%; top: 53%; width: 20vh; height: 34vh; translate: -50% -50%; border: .9vh solid #fff; border-radius: 2vh;
+  background: var(--st); overflow: hidden;
+  box-shadow: 0 0 2.4vh #fff, 0 0 8vh rgba(255,246,220,.95), 0 0 22vh rgba(255,214,140,.7), 0 0 44vh rgba(255,200,120,.35), inset 0 0 3.4vh rgba(255,255,255,.8);
+  animation: pn-door .75s cubic-bezier(.32,.72,0,1) both; }
+.pn-gate .door i { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 0%, rgba(255,255,255,.5), transparent 70%), linear-gradient(180deg, transparent 50%, rgba(0,0,0,.18)); }
+.pn-gate .pool { position: absolute; left: 50%; top: calc(53% + 17vh); width: 64vh; height: 13vh; translate: -50% -42%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,250,232,.95), rgba(255,226,160,.5) 50%, transparent); filter: blur(1.4vh);
+  animation: pn-door .75s ease both; }
+.pn-gate.go .land { transform: scale(17); transition: transform 1.3s cubic-bezier(.72,0,.9,.25); }
+.pn-gate.go { opacity: 0; transition: opacity .4s ease 1.05s; }
+@keyframes pn-gate-in { from { opacity: 0; } }
+@keyframes pn-land { from { transform: scale(1.12); } }
+@keyframes pn-door { from { opacity: 0; scale: .7 .2; filter: brightness(3); } }
+.pn[data-enter] > .pn-status, .pn[data-enter] > .pn-side { animation: pn-arrive 1s cubic-bezier(.32,.72,0,1) 1.55s both; }
+.pn[data-enter] > .pn-side { animation-delay: 1.67s; }
+@keyframes pn-arrive { from { opacity: 0; transform: scale(.9) translateY(26px); filter: blur(10px); } }
+
+/* A meeting in the room: one glass card with the time left on a dial, who holds the room, and how far along it is. */
+.pn.meeting .pn-detail { display: none; }
+.pn-meet { position: relative; flex: none; overflow: hidden; margin-top: 26px; max-width: 780px; display: flex; align-items: center; gap: clamp(20px, 2.6vw, 38px);
+  padding: clamp(18px, 2.2vw, 30px); border-radius: 38px;
+  background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.05) 60%), var(--glass);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px var(--glass-edge), 0 34px 70px -24px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.12);
+  -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+  animation: pn-meet-in .9s cubic-bezier(.32,.72,0,1) both; }
+.pn-meet[hidden] { display: none; }
+.pn-meet::before { content: ""; position: absolute; inset: 0; pointer-events: none; translate: -110% 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.2) 50%, transparent 62%); animation: pn-meet-sheen 8s ease-in-out 1.2s infinite; }
+@keyframes pn-meet-in { from { opacity: 0; transform: perspective(900px) rotateX(14deg) translateY(34px) scale(.94); filter: blur(10px); } }
+@keyframes pn-meet-sheen { 0% { translate: -110% 0; } 22%, 100% { translate: 110% 0; } }
+.pn-meet .ring { position: relative; flex: none; width: clamp(136px, 15.5vw, 184px); aspect-ratio: 1; }
+.pn-meet .ring::before { content: ""; position: absolute; inset: -9%; border-radius: 50%; filter: blur(12px); opacity: .8;
+  background: conic-gradient(from 0deg, transparent 0 55%, rgba(255,255,255,.55) 80%, transparent); animation: pn-spin 7s linear infinite; }
+@keyframes pn-spin { to { rotate: 360deg; } }
+.pn-meet .ring svg { position: relative; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); filter: drop-shadow(0 0 9px rgba(255,255,255,.6)); }
+[dir="rtl"] .pn-meet .ring svg { transform: rotate(-90deg) scaleY(-1); }
+.pn-meet circle { fill: none; stroke-width: 11; }
+.pn-meet .trk { stroke: var(--hair); }
+.pn-meet .arc { stroke: var(--ink); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 1s cubic-bezier(.32,.72,0,1); }
+.pn-meet .c { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
+.pn-meet .c b { font-size: clamp(42px, 4.8vw, 62px); font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.pn-meet .c b.long { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.02em; }
+.pn-meet .c span { margin-top: 5px; font-size: 15px; font-weight: 500; color: var(--ink2); }
+.pn-meet .info { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.pn-meet .info > * { animation: pn-rise .6s cubic-bezier(.32,.72,0,1) both; }
+.pn-meet .info > :nth-child(1) { animation-delay: .18s; } .pn-meet .info > :nth-child(2) { animation-delay: .25s; }
+.pn-meet .info > :nth-child(3) { animation-delay: .32s; } .pn-meet .info > :nth-child(4) { animation-delay: .39s; }
+.pn-meet .info > :nth-child(5) { animation-delay: .46s; }
+.pn-meet .info > [hidden] { display: none; }
+.pn-meet .kick { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); }
+[dir="rtl"] .pn-meet .kick { letter-spacing: 0; font-size: 16px; }
+.pn-meet .kick i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 0 currentColor; animation: pn-live 2s ease-out infinite; }
+@keyframes pn-live { from { box-shadow: 0 0 0 0 rgba(255,255,255,.6); } to { box-shadow: 0 0 0 12px rgba(255,255,255,0); } }
+.pn-meet .ttl { font-size: clamp(26px, 3.1vw, 40px); font-weight: 700; letter-spacing: -.025em; line-height: 1.12;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[dir="rtl"] .pn-meet .ttl { letter-spacing: 0; line-height: 1.3; }
+.pn-meet .who { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 500; min-width: 0; }
+.pn-meet .who > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-meet .av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--btn); color: var(--btn-ink);
+  font-size: 14px; font-weight: 700; box-shadow: 0 6px 14px -4px rgba(0,0,0,.4); }
+.pn-meet .prog { display: flex; align-items: center; gap: 12px; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--ink2); }
+.pn-meet .prog .trk { flex: 1; height: 8px; border-radius: 99px; background: var(--hair); overflow: hidden; }
+.pn-meet .prog i { position: relative; display: block; height: 100%; width: 0; min-width: 8px; border-radius: 99px; background: var(--ink); overflow: hidden;
+  box-shadow: 0 0 10px rgba(255,255,255,.6); transition: width 1s cubic-bezier(.32,.72,0,1); }
+.pn-meet .prog i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--st), transparent); opacity: .45;
+  translate: -100% 0; animation: pn-meet-sheen 2.6s ease-in-out infinite; }
+.pn-meet .nx { padding-top: 12px; border-top: 1px solid var(--hair); font-size: 16px; font-weight: 500; color: var(--ink2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-height: 640px) {
+  .pn-meet { margin-top: 16px; padding: 16px 20px; border-radius: 28px; } .pn-meet .ring { width: 112px; } .pn-meet .c b { font-size: 36px; }
+  .pn-meet .info { gap: 7px; } .pn-meet .ttl { font-size: 23px; -webkit-line-clamp: 1; } .pn-meet .av { width: 30px; height: 30px; font-size: 12px; } .pn-meet .who { font-size: 16px; }
+  .pn-meet .nx { padding-top: 7px; font-size: 14px; } .pn.meeting .pn-room { font-size: clamp(40px, 6.4vw, 72px); }
+}
+@media (max-width: 760px) { .pn-meet { flex-direction: column; align-items: stretch; } .pn-meet .ring { align-self: center; } }
+
+/* The moment after a booking action: the panel blurs for a breath and a tick draws itself. */
+.pn-done { position: absolute; inset: 0; z-index: 28; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; pointer-events: none;
+  color: var(--ink); background: color-mix(in srgb, var(--st) 70%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+  animation: pn-done 1.95s ease both; }
+@keyframes pn-done { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.pn-done svg { width: clamp(110px, 13vw, 150px); height: auto; margin-bottom: 8px; filter: drop-shadow(0 0 18px rgba(255,255,255,.65)); animation: pn-done-pop .7s cubic-bezier(.2,1.4,.4,1) both; }
+.pn-done circle, .pn-done path { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.pn-done circle { stroke-width: 5; animation: pn-draw .65s cubic-bezier(.65,0,.35,1) .08s forwards; }
+.pn-done path { stroke-width: 8; animation: pn-draw .4s cubic-bezier(.65,0,.35,1) .55s forwards; }
+.pn-done b { font-size: clamp(34px, 4.2vw, 56px); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; animation: pn-rise .55s cubic-bezier(.32,.72,0,1) .4s both; }
+[dir="rtl"] .pn-done b { letter-spacing: 0; }
+.pn-done span { font-size: clamp(18px, 1.9vw, 24px); font-weight: 500; color: var(--ink2); animation: pn-rise .55s cubic-bezier(.32,.72,0,1) .5s both; }
+@keyframes pn-draw { to { stroke-dashoffset: 0; } }
+@keyframes pn-done-pop { from { scale: .6; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pn-meet, .pn-meet::before, .pn-meet .ring::before, .pn-meet .info > *, .pn-meet .kick i, .pn-meet .prog i::after, .pn-done svg, .pn-done b, .pn-done span { animation: none; }
+  .pn-done circle, .pn-done path { animation: none; stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-transparency: reduce) { .pn-meet, .pn-done { -webkit-backdrop-filter: none; backdrop-filter: none; } .pn-done { background: var(--st); } }

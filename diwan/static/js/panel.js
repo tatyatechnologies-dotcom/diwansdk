@@ -15,7 +15,7 @@
      ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
   const qs = new URLSearchParams(location.search);
   const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 45;
-  let lastTouch = Date.now(), asleep = false;
+  let lastTouch = Date.now(), asleep = false, entered = false;
   function sleep() {
     if (asleep || document.querySelector(".pn-sheet")) return;
     asleep = true; $("pn").classList.add("asleep"); $("pn-amb").setAttribute("aria-hidden", "false");
@@ -24,7 +24,29 @@
   function wake() {
     lastTouch = Date.now();
     if (!asleep) return;
+    doors();
     asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
+  }
+  // The doorway: a door of light stands in the desert, in the room's colour. The view moves through it into the panel.
+  function doors() {
+    if (calm || document.querySelector(".pn-gate")) return false;
+    const stage = h("div", { class: "pn-gate", "aria-hidden": "true" },
+      h("div", { class: "land" }, h("i", { class: "pool" }), h("div", { class: "door" }, h("i", {}))));
+    const pn = $("pn");
+    pn.append(stage); pn.dataset.enter = "1";
+    setTimeout(() => stage.classList.add("go"), 750);
+    setTimeout(() => { stage.remove(); delete pn.dataset.enter; }, 2700);
+    return true;
+  }
+  // A short full-panel confirmation after a booking action: a tick draws itself, with one line under it.
+  function celebrate(title, sub) {
+    document.querySelectorAll(".pn-done").forEach((n) => n.remove());
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.innerHTML = '<circle cx="50" cy="50" r="44" pathLength="100"/><path d="M30 52 L44 66 L71 36" pathLength="100"/>';
+    const box = h("div", { class: "pn-done", "aria-hidden": "true" }, svg, h("b", {}, title), sub ? h("span", {}, sub) : null);
+    $("pn").append(box);
+    setTimeout(() => box.remove(), 2000);
   }
   // While asleep a touch wakes the panel without pressing what sits underneath.
   let swallow = false;
@@ -47,6 +69,7 @@
     try {
       const d = await api(`/api/panel/${roomId}`);
       last = d; lastOk = Date.now();
+      if (!entered) { entered = true; if (qs.get("ambient") !== "1") setTimeout(() => { if (!asleep && last) { ambient(last, false); doors(); } }, 60); }
       if (!langSet && !new URLSearchParams(location.search).get("lang")) { I.setLang(d.room.panel_lang, { local: true }); langSet = true; }
       render(d, false);
     } catch (e) {
@@ -180,6 +203,29 @@
       left = nx.start - d.now; frac = 1 - Math.min(1, left / 14400);   // a four-hour dial that fills as the next meeting nears
       sub = `${t("free_for")} · ${t("until")} ${I.time(nx.start)}`;
     }
+    // a meeting in the room gets the full card; the small dial is for the wait until the next one
+    const meet = $("pn-meet"), on = !stale && !!cur && (d.state === "busy" || d.state === "checkin") && left > 0;
+    meet.hidden = !on; $("pn").classList.toggle("meeting", on);
+    if (on) {
+      const m = Math.max(1, Math.round(left / 60)), host = cur.private ? "" : I.name(cur, "host") || "";
+      $("pn-meet-left").textContent = m < 100 ? I.n(m) : dur(left);
+      $("pn-meet-left").classList.toggle("long", m >= 100);
+      $("pn-meet-unit").textContent = m < 100 ? `${t("minutes")} ${t("time_left")}` : t("time_left");
+      $("pn-meet-arc").style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`;
+      $("pn-meet-kick").textContent = d.state === "busy" ? t("in_progress") : I.stateLabel(d.state);
+      $("pn-meet-title").textContent = cur.private ? t("private_meeting") : cur.title || "Meeting";
+      $("pn-meet-who").hidden = !host;
+      $("pn-meet-host").textContent = host;
+      const words = host.trim().split(/\s+/).filter(Boolean);
+      $("pn-meet-av").textContent = /[\u0600-\u06FF]/.test(host) ? (words[0] || "").slice(0, 1) : words.slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+      $("pn-meet-from").textContent = I.time(cur.start);
+      $("pn-meet-to").textContent = I.time(cur.end);
+      $("pn-meet-fill").style.width = `${(frac * 100).toFixed(2)}%`;
+      const nxt = $("pn-meet-next");
+      nxt.hidden = !nx;
+      if (nx) nxt.textContent = `${t("next")}: ${nx.private ? t("private_meeting") : nx.title || "Meeting"} · ${I.time(nx.start)}`;
+      box.hidden = true; return;
+    }
     box.hidden = stale || frac === null || left <= 0;
     if (box.hidden) return;
     $("pn-left").textContent = dur(left);
@@ -237,7 +283,12 @@
     const q = new URLSearchParams();
     if (minutes) q.set("minutes", minutes);
     if (pin) q.set("pin", pin);
-    try { const d = await api(`/api/panel/${roomId}/${a}${q.size ? "?" + q : ""}`, { method: "POST" }); last = d; render(d, false); }
+    try { const d = await api(`/api/panel/${roomId}/${a}${q.size ? "?" + q : ""}`, { method: "POST" }); last = d; render(d, false);
+      const c = d.current;
+      if (a === "walkin" && c) celebrate(t("booked_ok"), `${I.name(d.room)} · ${t("until")} ${I.time(c.end)}`);
+      else if (a === "checkin" && c) celebrate(t("in_progress"), `${I.name(d.room)} · ${t("until")} ${I.time(c.end)}`);
+      else if (a === "extend" && c) celebrate(`${t("until")} ${I.time(c.end)}`, I.name(d.room));
+    }
     catch (e) { I.toast(e.message, true); }
   }
   function bookNearby(r) {
