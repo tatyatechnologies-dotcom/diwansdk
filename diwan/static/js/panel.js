@@ -34,27 +34,36 @@
   scene = scene % SCENES || Math.floor(Math.random() * SCENES);
   const sceneUrl = (n) => `/static/img/oman-${(n % SCENES) + 1}.webp`;
   new Image().src = sceneUrl(scene);
-  // The doorway: a door of light stands in the land. It is dark at first, fills with the room's colour and a sweep of light,
-  // then opens from its centre onto the room's panel. The view moves through it into the room.
+  // The doorway: a door of light stands in the land. It is dark at first, then shows a tunnel of light in the room's colour.
+  // The view moves through it, and the panel's parts come out of the far end of the tunnel one after another.
   function doors() {
     if (calm || document.querySelector(".pn-gate")) return false;
     const pn = $("pn"), land = h("div", { class: "land" });
     land.style.backgroundImage = `url(${sceneUrl(scene)})`;
     scene = (scene + 1) % SCENES; new Image().src = sceneUrl(scene);
     try { localStorage.setItem("pn-scene", String(scene)); } catch (e) { /* storage may be off */ }
-    // the doorway is cut out of the desert, so what shows through it is the panel itself
-    const W = pn.clientWidth, H = pn.clientHeight, u = innerHeight / 100;
-    const w = 20 * u, hh = 34 * u, r = 2 * u, x = W / 2 - w / 2, y = H * 0.53 - hh / 2;
+    // the doorway is cut out of the land, so what shows through it is the room itself
+    const W = pn.clientWidth, H = pn.clientHeight, u = innerHeight / 100, cx = W / 2, cy = H * 0.53;
+    const w = 20 * u, hh = 34 * u, r = 2 * u, x = cx - w / 2, y = cy - hh / 2;
     land.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${hh - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - hh}a${r} ${r} 0 0 1 ${r} ${-r}Z")`;
     const stage = h("div", { class: "pn-gate", "aria-hidden": "true" },
       h("div", { class: "view" }, land, h("i", { class: "pool" }), h("div", { class: "door" })));
-    // what shows through the opening before and behind the panel
+    // the tunnel behind the opening: frames of light that keep coming from its far end
     const room = h("i", { class: "pn-void", style: `left:${x}px;top:${y}px;width:${w}px;height:${hh}px` });
-    // the panel shrinks into the doorway about the door's centre, then grows in step with the view
-    const parts = [$("pn-status"), document.querySelector(".pn-side")];
-    parts.forEach((el) => { el.style.transformOrigin = `${W / 2 - el.offsetLeft}px ${H * 0.53 - el.offsetTop}px`; });
+    for (let i = 0; i < 7; i++) room.append(h("b", { style: `--i:${i}` }));
+    // each part of the panel starts small at the far end of the tunnel and grows out of it, a beat after the one before
+    const parts = [".pn-top", "#pn-state", "#pn-room", "#pn-detail", "#pn-count", "#pn-meet", "#pn-nearby", "#pn-actions", ".pn-side"]
+      .map((q) => pn.querySelector(q)).filter((el) => el && !el.hidden && el.offsetParent);
+    parts.forEach((el, i) => {
+      let ox = 0, oy = 0;
+      for (let n = el; n && n !== pn; n = n.offsetParent) { ox += n.offsetLeft; oy += n.offsetTop; }
+      el.style.transformOrigin = `${cx - ox}px ${cy - oy}px`; el.style.setProperty("--d", `${1.2 + i * 0.06}s`); el.classList.add("come");
+    });
     pn.prepend(room); pn.append(stage); pn.dataset.enter = "1";
-    setTimeout(() => { stage.remove(); room.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2700);
+    setTimeout(() => {
+      stage.remove(); room.remove(); delete pn.dataset.enter;
+      parts.forEach((el) => { el.style.transformOrigin = ""; el.style.removeProperty("--d"); el.classList.remove("come"); });
+    }, 3100);
     return true;
   }
   // A short full-panel confirmation after a booking action: a tick draws itself, with one line under it.
