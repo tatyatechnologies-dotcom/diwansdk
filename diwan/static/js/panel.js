@@ -15,28 +15,24 @@
      ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
   const qs = new URLSearchParams(location.search);
   const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 45;
-  let lastTouch = Date.now(), asleep = false, orbs = null;
+  let lastTouch = Date.now(), asleep = false;
   function sleep() {
     if (asleep || document.querySelector(".pn-sheet")) return;
     asleep = true; $("pn").classList.add("asleep"); $("pn-amb").setAttribute("aria-hidden", "false");
-    if (window.DiwanOrbs) { orbs = orbs || DiwanOrbs($("pn-amb-orbs"), { size: 1.05, anchor: (w, h) =>
-      w < 760 ? { x: w / 2, y: h * 0.82 } : { x: (I.lang === "ar" ? 0.17 : 0.83) * w, y: h * 0.52 } }); orbs.start(); }
     if (last) ambient(last, false);
   }
   function wake() {
     lastTouch = Date.now();
     if (!asleep) return;
     asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
-    if (orbs) orbs.stop();
   }
-  // While asleep a tap wakes the panel and a drag plays with the spheres. Neither presses what sits underneath.
-  let swallow = false, press = null;
+  // While asleep a touch wakes the panel without pressing what sits underneath.
+  let swallow = false;
   document.addEventListener("pointerdown", (e) => {
     if (!asleep) { lastTouch = Date.now(); return; }
-    e.preventDefault(); swallow = true; press = { x: e.clientX, y: e.clientY, drag: false };
+    e.preventDefault(); swallow = true;
   }, true);
-  document.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14) press.drag = true; }, true);
-  document.addEventListener("pointerup", () => { if (press && !press.drag) wake(); press = null; }, true);
+  document.addEventListener("pointerup", () => { if (swallow) wake(); }, true);
   document.addEventListener("click", (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); swallow = false; } }, true);
   document.addEventListener("keydown", () => wake(), true);
   setInterval(() => { if (IDLE > 0 && !asleep && Date.now() - lastTouch > IDLE * 1000) sleep(); }, 1000);
