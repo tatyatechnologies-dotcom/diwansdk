@@ -1,25 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Sign in · Diwan{% endblock %}
 {% block body %}
-<main class="wrap" style="max-width:400px;padding-top:56px">
-  <h1 class="t-title1" data-t="signin">Sign in</h1>
-  <p class="t-foot" style="margin:6px 0 24px" data-t="signin_sub">Use the email and password your administrator gave you.</p>
-  <form id="signin" class="group" style="padding:16px;display:flex;flex-direction:column;gap:14px" novalidate>
-    <div class="field">
-      <label for="si-email" data-t="email">Email</label>
-      <input class="input" id="si-email" name="email" type="email" autocomplete="username" required maxlength="200" dir="ltr">
-    </div>
-    <div class="field">
-      <label for="si-pw" data-t="password">Password</label>
-      <input class="input" id="si-pw" name="password" type="password" autocomplete="current-password" required maxlength="200" dir="ltr">
-    </div>
-    <div class="field" id="si-code-row" hidden>
-      <label for="si-code" data-t="code6">6-digit code</label>
-      <input class="input" id="si-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr">
-    </div>
-    <p class="t-foot" id="si-msg" role="alert" style="margin:0;min-height:18px;color:var(--red)"></p>
-    <button class="btn btn-fill btn-block" type="submit" data-t="signin">Sign in</button>
-  </form>
+<main class="si">
+  <div class="si-box">
+    <div class="si-mark" aria-hidden="true"><svg viewBox="2 0 52 52" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46V24c0-10 8-16 18-16s18 6 18 16v22"/><path d="M19 46V27c0-5 4-9 9-9s9 4 9 9v19"/><path d="M6 46h44"/></svg></div>
+    <h1 data-t="signin_to">Sign in to Diwan</h1>
+    <p class="si-sub" data-t="signin_sub">Use the email and password your administrator gave you.</p>
+    <form id="signin" novalidate>
+      <div class="si-fields">
+        <div class="field">
+          <label for="si-email" data-t="email">Email</label>
+          <input class="input" id="si-email" name="email" type="email" autocomplete="username" required maxlength="200" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="si-pw" data-t="password">Password</label>
+          <input class="input" id="si-pw" name="password" type="password" autocomplete="current-password" required maxlength="200" dir="ltr">
+        </div>
+        <div class="field" id="si-code-row" hidden>
+          <label for="si-code" data-t="code6">6-digit code</label>
+          <input class="input" id="si-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr">
+        </div>
+      </div>
+      <p id="si-msg" role="alert"></p>
+      <button class="btn btn-fill btn-block" type="submit" data-t="signin">Sign in</button>
+    </form>
+  </div>
 </main>
 {% endblock %}
 {% block scripts %}<script src="/static/js/signin.js?v={{ static_v }}"></script>{% endblock %}

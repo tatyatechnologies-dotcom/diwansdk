@@ -8,7 +8,7 @@
   let last = null, lastOk = 0, langSet = false, brandV = null, noticeAt = 0;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let touch = null, focusId = null;
-  $("pn-status").addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, at: Date.now() }; });
+  $("pn").addEventListener("pointerdown", (e) => { touch = { x: e.clientX, y: e.clientY, at: Date.now() }; });
   window.diwanRefresh = () => poll();   // the Delta app calls this after a card is read
 
   function clock() { $("pn-clock").textContent = I.time(Date.now() / 1000); }
@@ -58,11 +58,11 @@
     near.hidden = !nr.length;
     if (nr.length) near.replaceChildren(h("span", {}, t("free_nearby") + ":"), ...nr.map((r) => h("button", { type: "button", onclick: () => bookNearby(r) },
       `${I.name(r)} · ${I.n(r.capacity)}`)));
-    const st = $("pn-status");
-    const was = st.dataset.state, wasColour = getComputedStyle(st).backgroundColor;
-    st.className = "pn-status st-" + d.state + (stale ? " stale" : "");
-    st.dataset.state = d.state;
-    if (was && was !== d.state && !stale) { wipe(st, wasColour); flip($("pn-state")); }
+    const pn = $("pn");
+    const was = pn.dataset.state, wasColour = getComputedStyle(pn).backgroundColor;
+    pn.className = "pn st-" + d.state + (stale ? " stale" : "");
+    pn.dataset.state = d.state;
+    if (was && was !== d.state && !stale) { wipe(pn, wasColour); flip($("pn-room")); }
     $("pn-room").textContent = I.name(d.room);
     $("pn-floor").textContent = I.name(d.room, "floor");
     $("pn-state").textContent = I.stateLabel(d.state);
@@ -71,11 +71,12 @@
     const det = $("pn-detail");
     const cur = d.current, nx = d.next;
     const label = (b) => (b.private ? t("private_meeting") : b.title || "Meeting");
-    if (cur) det.textContent = [label(cur), cur.private ? null : I.name(cur, "host"), I.range(cur.start, cur.end)].filter(Boolean).join(" · ");
+    if (cur) det.textContent = [label(cur), cur.private ? null : I.name(cur, "host")].filter(Boolean).join(" · ");
     else if (d.state === "closed") det.textContent = "";
-    else if (nx) det.textContent = `${t("free_until")} ${I.time(nx.start)} · ${t("next")}: ${label(nx)}`;
+    else if (nx) det.textContent = `${t("next")}: ${label(nx)} · ${I.time(nx.start)}`;
     else det.textContent = t("free_all_day");
 
+    countdown(d, stale);
     const acts = $("pn-actions"); acts.innerHTML = "";
     if (!stale) {
       if ((d.state === "free" || d.state === "soon") && !d.restricted) acts.append(btn(t("walkin"), walkin));
@@ -93,8 +94,10 @@
     if (!items.length) list.append(h("div", { class: "pn-empty" }, t("free_all_day")));
     items.forEach((b) => {
       const s = b.status === "checked_in" ? "busy" : b.end <= d.now || b.status === "ended" ? "closed" : b.start <= d.now ? "checkin" : "free";
-      list.append(h("div", { class: `pn-item st-${s}${b.end <= d.now ? " past" : ""}` },
-        h("div", { class: "t" }, label(b)), h("div", { class: "m num" }, [I.range(b.start, b.end), b.private ? null : I.name(b, "host")].filter(Boolean).join(" · "))));
+      const now = b.start <= d.now && b.end > d.now;
+      list.append(h("div", { class: `pn-item st-${s}${b.end <= d.now ? " past" : ""}${now ? " now" : ""}` },
+        h("div", { class: "tm num" }, I.time(b.start), h("span", {}, I.time(b.end))),
+        h("div", { class: "ev" }, h("div", { class: "t" }, label(b)), b.private ? null : h("div", { class: "m" }, I.name(b, "host")))));
     });
     const live = items.find((b) => b.end > d.now);
     if (live && live.id !== focusId) {   // bring the current or next meeting to the middle of the list
@@ -131,6 +134,27 @@
     const done = () => w.remove();
     w.addEventListener("animationend", done);
     setTimeout(done, 900);   // never leave the old colour behind
+  }
+  /* Ring and big number: how long the meeting has left, or how long the room stays free. */
+  function dur(sec) {
+    const m = Math.max(1, Math.round(sec / 60)), hr = Math.floor(m / 60), mm = m % 60;
+    return hr ? `${I.n(hr)} ${t("hour")}${mm ? ` ${I.n(mm)} ${t("minutes")}` : ""}` : `${I.n(mm)} ${t("minutes")}`;
+  }
+  function countdown(d, stale) {
+    const box = $("pn-count"), cur = d.current, nx = d.next;
+    let frac = null, left = 0, sub = "";
+    if (cur && (d.state === "busy" || d.state === "checkin")) {
+      left = cur.end - d.now; frac = Math.min(1, Math.max(0, (d.now - cur.start) / (cur.end - cur.start)));
+      sub = `${t("time_left")} · ${t("until")} ${I.time(cur.end)}`;
+    } else if (nx && (d.state === "free" || d.state === "soon")) {
+      left = nx.start - d.now; frac = 1 - Math.min(1, left / 14400);   // a four-hour dial that fills as the next meeting nears
+      sub = `${t("free_for")} · ${t("until")} ${I.time(nx.start)}`;
+    }
+    box.hidden = stale || frac === null || left <= 0;
+    if (box.hidden) return;
+    $("pn-left").textContent = dur(left);
+    $("pn-left-sub").textContent = sub;
+    $("pn-arc").style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`;
   }
   function flip(el) { if (calm) return; el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip"); }
   /* A long day list turns like a drum: the middle row faces you, the rows above and below lean away. */

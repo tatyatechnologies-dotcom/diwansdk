@@ -12,7 +12,7 @@
       err_network: "Could not reach Diwan. Please try again.", err_busy: "Too many requests. Please wait {s} seconds and try again.",
       err_too_big: "That is too large to send.", err_signin: "Please sign in again.", err_server: "Something went wrong on our side. Please try again.",
       err_input: "Please check what you entered.",
-      signin: "Sign in", signin_sub: "Use the email and password your administrator gave you.", email: "Email", password: "Password",
+      signin: "Sign in", dark_mode: "Dark mode", light_mode: "Light mode", signin_sub: "Use the email and password your administrator gave you.", email: "Email", password: "Password",
       setup: "Setup", pin_title: "Enter the meeting PIN", pin_label: "PIN for the door panel", pin_sub: "4 to 8 digits. Needed at the door to check in, extend or end.",
       free_nearby: "Free nearby", book_for_30: "Book for 30 minutes", restricted_room: "Card or app booking only", ok: "OK",
       directions: "Directions", two_step: "Two-step sign-in", two_step_on: "Two-step sign-in is on", two_step_scan: "Scan this with an authenticator app, then enter the 6-digit code it shows.",
@@ -21,7 +21,7 @@
       signin_wrong: "The email or password is not right.", signin_missing: "Enter your email and password.", signout: "Sign out",
       checkin: "Check in", extend: "Extend", end_early: "End early", walkin: "Walk-in", end: "End",
       free: "Free", soon: "Next meeting soon", checkin_s: "Waiting for check-in", busy: "In use", prep: "Preparation", closed: "Closed",
-      free_until: "Free until", free_all_day: "Free for the rest of the day", until: "until", next: "Next", now: "Now",
+      free_until: "Free until", time_left: "left", free_for: "free", signin_to: "Sign in to Diwan", free_all_day: "Free for the rest of the day", until: "until", next: "Next", now: "Now",
       today: "Today", tomorrow: "Tomorrow", seats: "seats", people_n: "people", minutes: "min", hour: "h",
       date: "Date", start: "Start", duration: "Duration", capacity: "People", equipment: "Equipment",
       title: "Title", optional: "Optional", repeat: "Repeat", none: "Never", daily: "Every day", weekly: "Every week", times: "times",
@@ -58,7 +58,7 @@
       err_network: "تعذّر الوصول إلى ديوان. حاول مرة أخرى.", err_busy: "طلبات كثيرة. انتظر {s} ثانية ثم حاول مرة أخرى.",
       err_too_big: "الحجم أكبر من المسموح.", err_signin: "يرجى تسجيل الدخول مرة أخرى.", err_server: "حدث خطأ من جهتنا. حاول مرة أخرى.",
       err_input: "يرجى مراجعة ما أدخلته.",
-      signin: "تسجيل الدخول", signin_sub: "استخدم البريد الإلكتروني وكلمة المرور التي أعطاك إياها المسؤول.", email: "البريد الإلكتروني", password: "كلمة المرور",
+      signin: "تسجيل الدخول", dark_mode: "الوضع الداكن", light_mode: "الوضع الفاتح", signin_sub: "استخدم البريد الإلكتروني وكلمة المرور التي أعطاك إياها المسؤول.", email: "البريد الإلكتروني", password: "كلمة المرور",
       setup: "الإعداد", pin_title: "أدخل رمز الاجتماع", pin_label: "رمز للوحة الباب", pin_sub: "من ٤ إلى ٨ أرقام. مطلوب عند الباب لتسجيل الحضور أو التمديد أو الإنهاء.",
       free_nearby: "قاعات متاحة قريبة", book_for_30: "احجز لمدة ٣٠ دقيقة", restricted_room: "الحجز بالبطاقة أو التطبيق فقط", ok: "موافق",
       directions: "الاتجاهات", two_step: "تسجيل الدخول بخطوتين", two_step_on: "تسجيل الدخول بخطوتين مفعّل", two_step_scan: "امسح هذا الرمز بتطبيق المصادقة ثم أدخل الرمز المكوّن من ٦ أرقام.",
@@ -67,7 +67,7 @@
       signin_wrong: "البريد الإلكتروني أو كلمة المرور غير صحيحة.", signin_missing: "أدخل البريد الإلكتروني وكلمة المرور.", signout: "تسجيل الخروج",
       checkin: "تسجيل الحضور", extend: "تمديد", end_early: "إنهاء مبكر", walkin: "حجز فوري", end: "إنهاء",
       free: "متاحة", soon: "اجتماع قريب", checkin_s: "بانتظار تسجيل الحضور", busy: "مشغولة", prep: "قيد التجهيز", closed: "مغلقة",
-      free_until: "متاحة حتى", free_all_day: "متاحة لبقية اليوم", until: "حتى", next: "التالي", now: "الآن",
+      free_until: "متاحة حتى", time_left: "متبقية", free_for: "متاحة", signin_to: "تسجيل الدخول إلى ديوان", free_all_day: "متاحة لبقية اليوم", until: "حتى", next: "التالي", now: "الآن",
       today: "اليوم", tomorrow: "غدًا", seats: "مقاعد", people_n: "أشخاص", minutes: "د", hour: "س",
       date: "التاريخ", start: "البداية", duration: "المدة", capacity: "الأشخاص", equipment: "التجهيزات",
       title: "العنوان", optional: "اختياري", repeat: "تكرار", none: "أبدًا", daily: "يوميًا", weekly: "أسبوعيًا", times: "مرات",
@@ -298,6 +298,16 @@
     },
 
     wireChrome() {
+      // Dark mode: follows the device until someone picks, then remembers the choice on this device.
+      const tb = document.getElementById("theme-btn");
+      if (tb) {
+        const dark = () => document.documentElement.dataset.theme === "dark" ||
+          (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+        const show = () => { const d = dark(); tb.setAttribute("aria-pressed", String(d)); tb.setAttribute("aria-label", I.t(d ? "light_mode" : "dark_mode")); tb.title = tb.getAttribute("aria-label"); };
+        tb.onclick = () => { const next = dark() ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("theme", next); show(); };
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", show);
+        show();
+      }
       const lb = document.getElementById("lang-btn");
       if (lb) { lb.textContent = I.lang === "ar" ? "English" : "العربية"; lb.onclick = () => { I.setLang(I.lang === "ar" ? "en" : "ar"); location.reload(); }; }
       const pb = document.getElementById("persona-btn");
@@ -368,4 +378,52 @@
   I.ICONS = ICONS;
 
   window.I = I;
+})();
+
+/* Liquid glass helpers: a pill that slides to the selected item in each nav, and figures that count up when a view opens. */
+(function () {
+  "use strict";
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function dock(nav) {
+    const ind = document.createElement("span");
+    ind.className = "dock-ind"; ind.setAttribute("aria-hidden", "true");
+    nav.prepend(ind); nav.classList.add("has-ind");
+    const place = () => {
+      const cur = nav.querySelector('a[aria-current="page"]');
+      if (!cur || !cur.offsetWidth) { ind.classList.remove("ready"); ind.style.visibility = "hidden"; return; }
+      ind.style.visibility = "";
+      ind.style.width = cur.offsetWidth + "px"; ind.style.height = cur.offsetHeight + "px";
+      ind.style.transform = `translate(${cur.offsetLeft}px, ${cur.offsetTop}px)`;
+      if (!calm()) requestAnimationFrame(() => ind.classList.add("ready")); else ind.classList.add("ready");
+    };
+    new MutationObserver(place).observe(nav, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+    new ResizeObserver(place).observe(nav);
+    place();
+  }
+  function countUp(root) {
+    if (calm()) return;
+    root.querySelectorAll(".kpi-v").forEach((el) => {
+      if (el.dataset.counted || el.children.length) return;
+      el.dataset.counted = "1";
+      const text = el.textContent, parts = text.split(/(\d+(?:\.\d+)?)/);
+      if (parts.length < 2) return;
+      const t0 = performance.now(), dur = 750;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = parts.map((p, i) => {
+          if (i % 2 === 0) return p;
+          const v = Number(p), dec = (p.split(".")[1] || "").length;
+          return (v * e).toFixed(dec);
+        }).join("");
+        if (k < 1) requestAnimationFrame(step); else el.textContent = text;
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  function start() {
+    document.querySelectorAll(".sidebar, .tabbar").forEach(dock);
+    const view = document.getElementById("view");
+    if (view) new MutationObserver(() => countUp(view)).observe(view, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

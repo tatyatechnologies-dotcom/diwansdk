@@ -71,7 +71,7 @@
           nextRoom.status === "checked_in" ? btn("btn btn-tint btn-pill", "+15 " + t("minutes"), () => act(nextRoom.id, "extend", "extended_ok", 15)) : null,
           nextRoom.status === "checked_in" ? btn("btn btn-gray btn-pill", t("end_early"), () => act(nextRoom.id, "end", "ended_ok")) : null,
           nextRoom.status !== "checked_in" ? btn("btn btn-gray btn-pill", t("cancel"), () => act(nextRoom.id, "cancel", "cancelled_ok")) : null),
-        nextRoom.status === "confirmed" ? h("p", { class: "t-cap", style: "margin:12px 0 0" }, `${t("wo_hint")} ${I.n(mine.window)} ${t("minutes")}.`) : null);
+        nextRoom.status === "confirmed" ? h("p", { class: "t-cap", style: "margin:12px 0 0" }, `${t("wo_hint")} ${I.n(mine.window)} ${t("minutes")}.`) : "");
     } else {
       up.append(h("div", { class: "t-foot" }, t("upcoming")), h("div", { class: "t-title3", style: "margin-top:6px" }, t("nothing_booked")));
     }
