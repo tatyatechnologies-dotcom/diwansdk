@@ -345,6 +345,24 @@ async def showcase_js():
     return FileResponse(DIST / "showcase.js", media_type="text/javascript")
 
 
+SITE_ICONS = {"icon.svg": "image/svg+xml", "favicon-32.png": "image/png", "favicon-192.png": "image/png",
+              "favicon-512.png": "image/png", "site.webmanifest": "application/manifest+json"}
+
+
+def _site_icon(name: str):
+    # the showcase page's tab icons and web manifest; built into dist/, or kept in showcase/site-extra/
+    async def serve():
+        for folder in (DIST, HERE.parent / "showcase" / "site-extra"):
+            if (folder / name).exists():
+                return FileResponse(folder / name, media_type=SITE_ICONS[name])
+        raise HTTPException(404)
+    return serve
+
+
+for _name in SITE_ICONS:
+    app.add_api_route("/" + _name, _site_icon(_name), methods=["GET"], include_in_schema=False)
+
+
 @app.get("/panel/{room_id}", response_class=HTMLResponse, include_in_schema=False)
 async def panel_page(request: Request, room_id: int):
     return templates.TemplateResponse(request, "panel.html", {"room_id": room_id})
