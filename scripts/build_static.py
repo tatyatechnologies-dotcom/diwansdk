@@ -171,7 +171,7 @@ landing = {"app": "/app", "dashboard": "/console", "panel": "/panel"}.get(
 shutil.copy2(DIST / "index.html", DIST / "showcase.html")
 rules = ["/showcase  /showcase.html  200"]
 if landing:
-    rules.insert(0, f"/  {landing}  302")
+    rules.insert(0, f"/  {landing}  302!")    # the "!" makes it win over dist/index.html, which is the website
 (DIST / "_redirects").write_text("\n".join(rules) + "\n", encoding="utf-8")
 
 size = sum(f.stat().st_size for f in (DIST / "demo").rglob("*.json"))
