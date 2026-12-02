@@ -208,14 +208,14 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 }
 
 /* Glass ribbons on the screen saver sweep in from the far side of the words and breathe very slowly. */
-.pn-amb-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%;
-  pointer-events: none; user-select: none; transform-origin: 100% 100%;
+.pn-amb-art { position: absolute; inset: auto 0 0 auto; width: 68%; height: auto; max-height: 100%; object-fit: contain; object-position: 100% 100%;
+  pointer-events: none; user-select: none; transform-origin: 50% 100%;
   filter: drop-shadow(0 30px 60px rgba(0,0,0,.18)); animation: pn-art 40s ease-in-out infinite alternate; }
-[dir="rtl"] .pn-amb-art { scale: -1 1; }
+[dir="rtl"] .pn-amb-art { inset: auto auto 0 0; scale: -1 1; }
 @keyframes pn-art { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.06) translate(-1.5%, -1%); } }
 .pn.st-soon .pn-amb-art, .pn.st-closed .pn-amb-art { filter: drop-shadow(0 30px 60px rgba(60,40,0,.28)); }
 @media (prefers-reduced-motion: reduce) { .pn-amb-art { animation: none; } }
-@media (max-width: 760px) { .pn-amb-art { opacity: .55; } }
+@media (max-width: 760px) { .pn-amb-art { width: 100%; opacity: .55; } }
 .pn-amb-in { pointer-events: none; z-index: 1; }
 @media (min-width: 761px) {
   .pn-amb-mid { justify-content: flex-start; padding-inline-start: 2vw; }
