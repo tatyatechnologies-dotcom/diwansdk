@@ -14,7 +14,7 @@
   /* Screen saver. After IDLE seconds with no touch the panel shows the calm scene; the first tap only wakes it.
      ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
   const qs = new URLSearchParams(location.search);
-  const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 45;
+  const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 40;
   let lastTouch = Date.now(), asleep = false, entered = false;
   function sleep() {
     if (asleep || document.querySelector(".pn-sheet")) return;
