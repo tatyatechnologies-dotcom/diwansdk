@@ -27,15 +27,21 @@
     doors();
     asleep = false; $("pn").classList.remove("asleep"); $("pn-amb").setAttribute("aria-hidden", "true");
   }
-  // The doorway: a door of light stands in the desert, in the room's colour. The view moves through it into the panel.
+  // The doorway: a door of light stands in the desert, with the room's panel inside it. The view moves through it into the room.
   function doors() {
     if (calm || document.querySelector(".pn-gate")) return false;
+    const pn = $("pn"), land = h("div", { class: "land" });
+    // the doorway is cut out of the desert, so what shows through it is the panel itself
+    const W = pn.clientWidth, H = pn.clientHeight, u = innerHeight / 100;
+    const w = 20 * u, hh = 34 * u, r = 2 * u, x = W / 2 - w / 2, y = H * 0.53 - hh / 2;
+    land.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${hh - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - hh}a${r} ${r} 0 0 1 ${r} ${-r}Z")`;
     const stage = h("div", { class: "pn-gate", "aria-hidden": "true" },
-      h("div", { class: "land" }, h("i", { class: "pool" }), h("div", { class: "door" }, h("i", {}))));
-    const pn = $("pn");
+      h("div", { class: "view" }, land, h("i", { class: "pool" }), h("div", { class: "door" }, h("i", {}))));
+    // the panel shrinks into the doorway about the door's centre, then grows in step with the view
+    const parts = [$("pn-status"), document.querySelector(".pn-side")];
+    parts.forEach((el) => { el.style.transformOrigin = `${W / 2 - el.offsetLeft}px ${H * 0.53 - el.offsetTop}px`; });
     pn.append(stage); pn.dataset.enter = "1";
-    setTimeout(() => stage.classList.add("go"), 750);
-    setTimeout(() => { stage.remove(); delete pn.dataset.enter; }, 2700);
+    setTimeout(() => { stage.remove(); delete pn.dataset.enter; parts.forEach((el) => { el.style.transformOrigin = ""; }); }, 2400);
     return true;
   }
   // A short full-panel confirmation after a booking action: a tick draws itself, with one line under it.
