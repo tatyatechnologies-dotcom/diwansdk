@@ -216,6 +216,15 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 .pn.st-soon .pn-amb-art, .pn.st-closed .pn-amb-art { filter: drop-shadow(0 30px 60px rgba(60,40,0,.28)); }
 @media (prefers-reduced-motion: reduce) { .pn-amb-art { animation: none; } }
 @media (max-width: 760px) { .pn-amb-art { width: 100%; opacity: .55; } }
+/* The Diwan host stands in front of the ribbons, on the far side of the words, and breathes gently. */
+.pn-amb-host { position: absolute; bottom: 0; inset-inline-end: 5vw; height: 80%; width: auto; pointer-events: none; user-select: none;
+  filter: drop-shadow(0 24px 34px rgba(0,0,0,.28)); transform-origin: 50% 100%; animation: pn-host 7s ease-in-out infinite; }
+[dir="rtl"] .pn-amb-host { scale: -1 1; }
+@keyframes pn-host { 50% { transform: translateY(-1.2%) scale(1.012); } }
+.pn.asleep .pn-amb-host { animation: pn-host-in 1.4s cubic-bezier(.32,.72,0,1) both, pn-host 7s ease-in-out 1.4s infinite; }
+@keyframes pn-host-in { from { opacity: 0; transform: translateY(6%); } }
+@media (prefers-reduced-motion: reduce) { .pn-amb-host, .pn.asleep .pn-amb-host { animation: none; } }
+@media (max-width: 760px) { .pn-amb-host { display: none; } }
 .pn-amb-in { pointer-events: none; z-index: 1; }
 @media (min-width: 761px) {
   .pn-amb-mid { justify-content: flex-start; padding-inline-start: 2vw; }
