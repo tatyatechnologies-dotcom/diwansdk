@@ -9,6 +9,7 @@ answers the pages in the browser from those recordings. Nothing here is used by 
   dist/app, dist/console, dist/panel, dist/panel/<room>, dist/guide   the pages
   dist/static                                                        the same static files the server uses
   dist/demo/base.json, dist/demo/t/<0-95>.json                       the recordings
+  dist/technologies                                                  the Diwan Technologies company site, copied from company-island/
   dist/_redirects                                                    the home page, from the one-word LANDING file
 """
 import json
@@ -169,6 +170,10 @@ for kind, ids in (("room", rooms), ("desk", desks)):
 landing = {"app": "/app", "dashboard": "/console", "panel": "/panel"}.get(
     (ROOT / "LANDING").read_text(encoding="utf-8").strip().lower() if (ROOT / "LANDING").exists() else "")
 shutil.copy2(DIST / "index.html", DIST / "showcase.html")
+# The Diwan Technologies company site is plain files, so it is copied as it stands and served at /technologies/.
+if (ROOT / "company-island").exists():
+    shutil.copytree(ROOT / "company-island", DIST / "technologies", dirs_exist_ok=True)
+
 rules = ["/showcase  /showcase.html  200"]
 if landing:
     rules.insert(0, f"/  {landing}  302!")    # the "!" makes it win over dist/index.html, which is the website
