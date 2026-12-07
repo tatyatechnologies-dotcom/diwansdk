@@ -1,0 +1,5 @@
+# The company site is plain files. Netlify serves this folder as it is; there is nothing to build.
+[build]
+  base = "company-island"
+  publish = "."
+  command = ""
