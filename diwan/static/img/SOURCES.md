@@ -12,3 +12,5 @@ The scenes behind the door on the door panel are photographs of Oman from Wikime
 | place-6.webp | Wadi Bani Khalid | Wadi Bani Khalid in Oman.JPG | Public domain |
 | place-7.webp | Muttrah, the corniche | Aerial view of the coastline of Muttrah.jpg | CC0 |
 | place-8.webp | Nizwa Fort, the gate | Nizwah-Fort-Gate.jpg | CC0 |
+
+The two pictures behind the panel, scene-room.webp (a meeting room) and scene-ridge.webp (mountains over still water), were generated for this project and are not photographs of a real place.

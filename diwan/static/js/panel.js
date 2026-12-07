@@ -15,6 +15,9 @@
      ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
   const qs = new URLSearchParams(location.search);
   const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 40;
+  // The photograph behind the panel: ?scene=ridge (default) or ?scene=room, ?scene=0 for the flat colour.
+  const SCENE = qs.get("scene") === "0" ? "" : (qs.get("scene") === "room" ? "room" : "ridge");
+  if (SCENE) { $("pn").classList.add("scene"); $("pn").style.setProperty("--scene-img", `url("/static/img/scene-${SCENE}.webp")`); }
   let lastTouch = Date.now(), asleep = false, entered = false;
   function sleep() {
     if (asleep || document.querySelector(".pn-sheet")) return;
@@ -141,7 +144,7 @@
       `${I.name(r)} · ${I.n(r.capacity)}`)));
     const pn = $("pn");
     const was = pn.dataset.state, wasColour = getComputedStyle(pn).backgroundColor;
-    pn.className = "pn st-" + d.state + (stale ? " stale" : "") + (asleep ? " asleep" : "");
+    pn.className = "pn st-" + d.state + (SCENE ? " scene" : "") + (stale ? " stale" : "") + (asleep ? " asleep" : "");
     pn.dataset.state = d.state;
     if (was && was !== d.state && !stale) { wipe(pn, wasColour); flip($("pn-room")); }
     $("pn-room").textContent = I.name(d.room);

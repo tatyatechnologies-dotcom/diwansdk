@@ -409,3 +409,29 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
   .pn-done circle, .pn-done path { animation: none; stroke-dashoffset: 0; }
 }
 @media (prefers-reduced-transparency: reduce) { .pn-meet, .pn-done { -webkit-backdrop-filter: none; backdrop-filter: none; } .pn-done { background: var(--st); } }
+
+/* Scene: a photograph sits behind the panel and the state colour is laid over it as a tint, heavier on the side
+   with the words so the state still reads from down the corridor. The cards are frosted glass over the picture.
+   ?scene=ridge (the default) or ?scene=room picks the picture, ?scene=0 goes back to the flat colour. */
+.pn.scene::after { content: ""; position: absolute; inset: -4%; z-index: -2; pointer-events: none;
+  background: var(--scene-img) 50% 50% / cover no-repeat; animation: pn-scene 80s ease-in-out infinite alternate; }
+.pn.scene::before { background-color: var(--st);
+  -webkit-mask-image: linear-gradient(100deg, rgba(0,0,0,.93) 0%, rgba(0,0,0,.84) 46%, rgba(0,0,0,.5) 100%);
+  mask-image: linear-gradient(100deg, rgba(0,0,0,.93) 0%, rgba(0,0,0,.84) 46%, rgba(0,0,0,.5) 100%); }
+[dir="rtl"] .pn.scene::before {
+  -webkit-mask-image: linear-gradient(260deg, rgba(0,0,0,.93) 0%, rgba(0,0,0,.84) 46%, rgba(0,0,0,.5) 100%);
+  mask-image: linear-gradient(260deg, rgba(0,0,0,.93) 0%, rgba(0,0,0,.84) 46%, rgba(0,0,0,.5) 100%); }
+@keyframes pn-scene { to { transform: scale(1.07) translate(-1.2%, .8%); } }
+.pn.scene .pn-side { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px var(--glass-edge), inset 0 -24px 40px -30px rgba(255,255,255,.3), 0 30px 70px rgba(0,0,0,.22);
+  backdrop-filter: blur(34px) saturate(180%); -webkit-backdrop-filter: blur(34px) saturate(180%); }
+/* Screen saver over the same picture: lighter tint, the words on one glass card, no drawing behind them. */
+.pn.scene .pn-amb { background: #0d1312; }
+.pn.scene .pn-amb::before { content: ""; position: absolute; inset: -4%; pointer-events: none;
+  background: var(--scene-img) 50% 50% / cover no-repeat; animation: pn-scene 80s ease-in-out infinite alternate; }
+.pn.scene .pn-amb-light { background-color: var(--st);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.74)); mask-image: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.74)); }
+.pn.scene .pn-amb-art, .pn.scene .pn-host { display: none; }
+.pn.scene .pn-amb-mid { flex: none; margin: auto; padding: clamp(28px, 4vw, 48px) clamp(32px, 5vw, 60px); border-radius: 48px;
+  background: var(--glass); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px var(--glass-edge), 0 40px 90px rgba(0,0,0,.28);
+  backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); }
+@media (prefers-reduced-motion: reduce) { .pn.scene::after, .pn.scene .pn-amb::before { animation: none; } }
