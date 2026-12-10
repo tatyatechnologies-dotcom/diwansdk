@@ -63,6 +63,7 @@ c.admin.audit({ limit, before });
 for await (const row of c.admin.iterAudit({ pageSize: 500 })) console.log(row.id, row.action);
 c.twoStep.setup(); c.twoStep.enable(code); c.twoStep.disable(code);
 c.brand(); c.brandLogo(); c.locations(); c.wayfinding(roomId);
+c.qrSvg(data);                       // a QR code as SVG text
 c.shared.rooms(start, end); c.shared.book(organisation, roomId, start, end, title, attendees);
 c.admin.groups.list(); c.admin.groups.create(name); c.admin.groups.delete(id);
 c.admin.groups.setUsers(id, [3, 4]); c.admin.groups.setRooms(id, [7]);

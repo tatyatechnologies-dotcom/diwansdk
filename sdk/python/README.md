@@ -58,6 +58,7 @@ except Conflict as e:
 | `admin.audit(limit, before)`, `admin.iter_audit(page_size=200)` | `GET /api/admin/audit` |
 | `two_step.setup()`, `.enable(code)`, `.disable(code)` | `POST /api/me/2fa/...` |
 | `brand()`, `brand_logo()`, `locations()`, `wayfinding(room_id)` | `GET /api/brand`, `/api/brand/logo`, `/api/locations`, `/api/wayfinding/room/{id}` |
+| `qr_svg(data)` | `GET /api/qr.svg`, returns the SVG as text |
 | `shared.rooms(start, end)`, `shared.book(organisation, room_id, start, end, title, attendees)` | `/api/shared/...` |
 | `admin.groups.list()`, `.create(name)`, `.delete(id)`, `.set_users(id, ids)`, `.set_rooms(id, ids)` | `/api/admin/groups` |
 | `admin.users.set_card(uid, card, tech="nfc")`, `.clear_card(uid)` | `/api/admin/users/{id}/card` |

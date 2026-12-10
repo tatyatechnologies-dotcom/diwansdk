@@ -102,6 +102,14 @@ class TestStaffFlow(unittest.TestCase):
         self.assertIn("screen", meta["equipment"])
         self.assertEqual(self.c.me()["id"], 1)  # demo mode, no cookie: user 1
 
+    def test_qr_svg(self):
+        svg = self.c.qr_svg("diwan://room/7")
+        self.assertIn("<svg", svg)
+        self.assertIn("</svg>", svg)
+        with self.assertRaises(DiwanError) as cm:
+            self.c.qr_svg("x" * 301)
+        self.assertEqual(cm.exception.status, 400)
+
     def test_search_create_mine_cancel(self):
         now = int(time.time())
         start = datetime.fromtimestamp(now + 2 * 3600, tz=timezone.utc)  # datetimes are accepted too

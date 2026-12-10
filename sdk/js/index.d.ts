@@ -257,6 +257,8 @@ export declare class Client {
   readonly shared: Shared;
   brand(): Promise<Brand & { strings: Strings }>;
   brandLogo(): Promise<{ logo: string | null; strings: Strings }>;
+  /** A QR code for `data` (1 to 300 characters), as SVG text. */
+  qrSvg(data: string): Promise<string>;
   locations(): Promise<Record<string, unknown>[]>;
   wayfinding(roomId: number): Promise<{
     room: Record<string, unknown>; floor: Record<string, unknown>; building: Record<string, unknown>;

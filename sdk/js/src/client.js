@@ -319,6 +319,8 @@ export class Client {
   async meta() { return (await this._t.request('GET', '/api/meta')).data; }
   async brand() { return (await this._t.request('GET', '/api/brand')).data; }
   async brandLogo() { return (await this._t.request('GET', '/api/brand/logo')).data; }
+  /** A QR code for `data` (1 to 300 characters), as SVG text ready to save or put in a page. */
+  async qrSvg(data) { return (await this._t.request('GET', '/api/qr.svg', { params: { data } })).data; }
   /** Site, building, floor, zone and room, as a tree. */
   async locations() { return (await this._t.request('GET', '/api/locations')).data; }
   /** A route from the entrance to the room, with directions in English and Arabic. */

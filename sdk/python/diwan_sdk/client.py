@@ -436,6 +436,10 @@ class Client:
         """{"logo": "data:image/...;base64,..." or None, "strings": {...}}."""
         return self._t.request("GET", "/api/brand/logo").data
 
+    def qr_svg(self, data: str) -> str:
+        """A QR code for `data` (1 to 300 characters), as SVG text ready to save or put in a page."""
+        return self._t.request("GET", "/api/qr.svg", params={"data": data}).data
+
     def locations(self) -> List[Dict[str, Any]]:
         """Site, building, floor, zone and room, as a tree."""
         return self._t.request("GET", "/api/locations").data

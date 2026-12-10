@@ -107,6 +107,13 @@ describe('staff flow', () => {
     assert.equal((await c.me()).id, 1);
   });
 
+  test('qr code as SVG', async () => {
+    const c = new Client(BASE);
+    const svg = await c.qrSvg('diwan://room/7');
+    assert.ok(svg.includes('<svg') && svg.includes('</svg>'));
+    await assert.rejects(() => c.qrSvg('x'.repeat(301)), (e) => e.status === 400);
+  });
+
   test('search, create, mine, cancel', async () => {
     const c = new Client(BASE);
     const start = new Date((now() + 2 * 3600) * 1000); // Dates are accepted too
