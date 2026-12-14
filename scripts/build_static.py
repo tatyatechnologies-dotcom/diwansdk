@@ -211,7 +211,8 @@ shutil.copy2(DIST / "index.html", DIST / "showcase.html")
 if (ROOT / "company-island").exists():
     shutil.copytree(ROOT / "company-island", DIST / "technologies", dirs_exist_ok=True)
 
-rules = ["/showcase  /showcase.html  200"]
+# /book opens one door panel straight away, with the host on screen: a short address to hand to someone with an iPad
+rules = ["/showcase  /showcase.html  200", f"/book  /panel/{rooms[0]}/?scene=0  302"]
 if landing:
     rules.insert(0, f"/  {landing}  302!")    # the "!" makes it win over dist/index.html, which is the website
 (DIST / "_redirects").write_text("\n".join(rules) + "\n", encoding="utf-8")
