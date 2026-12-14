@@ -453,6 +453,14 @@ for _name in SITE_ICONS:
     app.add_api_route("/" + _name, _site_icon(_name), methods=["GET"], include_in_schema=False)
 
 
+@app.get("/book", include_in_schema=False)
+def book_page():
+    """A short address for an iPad: it opens the first room's door panel straight away, with the host on screen."""
+    with db.ro() as c:
+        row = c.execute("SELECT id FROM rooms WHERE active = 1 ORDER BY id LIMIT 1").fetchone()
+    return RedirectResponse(f"/panel/{row['id']}?scene=0" if row else "/panel", status_code=302)
+
+
 @app.get("/panel/{room_id}", response_class=HTMLResponse, include_in_schema=False)
 async def panel_page(request: Request, room_id: int, legacy: int | None = None):
     # Old Android panels (Android 6 ships a Chrome 44 WebView) cannot read the main panel page, so they get the same

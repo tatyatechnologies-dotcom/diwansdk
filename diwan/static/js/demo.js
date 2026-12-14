@@ -156,7 +156,7 @@
     if (typeof v !== "string" || !v.startsWith("/api/qr.svg")) return v;
     let m = null;
     try { v = decodeURIComponent(v); m = v.match(/\/c\/(room|desk)\/(\d+)/); } catch (e) { /* leave it as it is */ }
-    const pg = v.match(/\/(app|panel)$/);
+    const pg = v.match(/\/(app|panel|book)$/);
     if (pg) return `/demo/qr/${pg[1]}.svg`;
     return m ? `/demo/qr/${m[1]}-${m[2]}.svg` : v;
   };

@@ -192,7 +192,7 @@ dump(DIST / "demo" / "base.json", {"day": DAY, "data": base})
 from urllib.parse import quote  # noqa: E402
 
 (DIST / "demo" / "qr").mkdir(exist_ok=True)
-for page_name in ("app", "panel"):     # the server page's two codes: the staff app, and the door panel for an iPad
+for page_name in ("app", "panel", "book"):     # the server page's two codes: the staff app, and the door panel for an iPad
     svg = client.get("/api/qr.svg?data=" + quote(f"{site}/{page_name}", safe=""))
     if svg.status_code == 200:
         (DIST / "demo" / "qr" / f"{page_name}.svg").write_text(svg.text, encoding="utf-8")

@@ -13,7 +13,7 @@
       rooms_s: "{f} floors, {b} buildings", today_s: "{n} for rooms", now_s: "checked in right now", stored_s: "in {file}", audit_s: "last change {t}", size_s: "one file on this machine",
       connect: "Connect a device", connect_lead: "Devices on the same network open this address. Nothing is fetched from outside this server.",
       no_addr: "This machine has no network address yet. Connect it to the network to reach it from other devices.", also: "Also reachable at",
-      p_panel: "Door panel", p_panel_s: "Pick the room once; the panel stays on it", p_app: "Staff app", p_app_s: "iPad and phone", p_dash: "Dashboard", p_dash_s: "Managers and admins",
+      p_book: "Door panel with the host", p_book_s: "Opens one panel straight away, for an iPad", p_panel: "Door panel", p_panel_s: "Pick the room once; the panel stays on it", p_app: "Staff app", p_app_s: "iPad and phone", p_dash: "Dashboard", p_dash_s: "Managers and admins",
       qr: "Scan for the staff app", qr_panel: "Scan on the iPad for the door panel", panels: "Door panels", panels_n: "{a} of {b} online", never: "never seen", online: "Online", offline: "Offline",
       devices: "Connected devices", devices_lead: "Seen in the last hour. Counted as connected when heard from within two minutes.", none: "No device has connected since the server started.",
       requests: "requests", request: "request", k_panel: "Door panels", k_ipad_panel: "iPad door panels", k_ipad: "iPads", k_phone: "Phones", k_tablet: "Tablets", k_computer: "Computers", k_dashboard: "Dashboards",
@@ -31,7 +31,7 @@
       rooms_s: "{f} طوابق، {b} مبانٍ", today_s: "{n} للقاعات", now_s: "تم تسجيل الحضور الآن", stored_s: "في {file}", audit_s: "آخر تغيير {t}", size_s: "ملف واحد على هذا الجهاز",
       connect: "ربط جهاز", connect_lead: "تفتح الأجهزة على الشبكة نفسها هذا العنوان. لا يُجلب شيء من خارج هذا الخادم.",
       no_addr: "لا يوجد عنوان شبكة لهذا الجهاز بعد. صِله بالشبكة للوصول إليه من الأجهزة الأخرى.", also: "متاح أيضًا على",
-      p_panel: "شاشة الباب", p_panel_s: "اختر القاعة مرة واحدة وتبقى الشاشة عليها", p_app: "تطبيق الموظفين", p_app_s: "الآيباد والهاتف", p_dash: "لوحة الإدارة", p_dash_s: "للمديرين والمسؤولين",
+      p_book: "شاشة الباب مع المضيف", p_book_s: "تفتح شاشة واحدة مباشرة، للآيباد", p_panel: "شاشة الباب", p_panel_s: "اختر القاعة مرة واحدة وتبقى الشاشة عليها", p_app: "تطبيق الموظفين", p_app_s: "الآيباد والهاتف", p_dash: "لوحة الإدارة", p_dash_s: "للمديرين والمسؤولين",
       qr: "امسح لفتح تطبيق الموظفين", qr_panel: "امسح من الآيباد لفتح شاشة الباب", panels: "شاشات الأبواب", panels_n: "{a} من {b} متصلة", never: "لم تتصل بعد", online: "متصلة", offline: "غير متصلة",
       devices: "الأجهزة المتصلة", devices_lead: "شوهدت خلال الساعة الأخيرة. يُعدّ الجهاز متصلًا إذا وصل منه طلب خلال دقيقتين.", none: "لم يتصل أي جهاز منذ تشغيل الخادم.",
       requests: "طلب", request: "طلب", k_panel: "شاشات الأبواب", k_ipad_panel: "شاشات أبواب آيباد", k_ipad: "أجهزة آيباد", k_phone: "هواتف", k_tablet: "أجهزة لوحية", k_computer: "حواسيب", k_dashboard: "لوحات إدارة",
@@ -109,10 +109,10 @@
         h("div", { class: "sv-connect" },
           h("div", {}, h("span", { class: "sv-addr" }, urls[0]), ...urls.slice(1).map((u) => h("span", { class: "sv-addr" }, u)),
             h("div", { class: "sv-paths" },
-              row(null, t("p_panel"), t("p_panel_s"), "/panel"), row(null, t("p_app"), t("p_app_s"), "/app"), row(null, t("p_dash"), t("p_dash_s"), "/console"))),
+              row(null, t("p_book"), t("p_book_s"), "/book"), row(null, t("p_panel"), t("p_panel_s"), "/panel"), row(null, t("p_app"), t("p_app_s"), "/app"), row(null, t("p_dash"), t("p_dash_s"), "/console"))),
           h("div", { class: "sv-qrs" },
             h("div", { class: "sv-qr" }, h("img", { src: "/api/qr.svg?data=" + encodeURIComponent(urls[0] + "/app"), alt: t("qr"), width: 128, height: 128 }), h("span", {}, t("qr"))),
-            h("div", { class: "sv-qr" }, h("img", { src: "/api/qr.svg?data=" + encodeURIComponent(urls[0] + "/panel"), alt: t("qr_panel"), width: 128, height: 128 }), h("span", {}, t("qr_panel"))))));
+            h("div", { class: "sv-qr" }, h("img", { src: "/api/qr.svg?data=" + encodeURIComponent(urls[0] + "/book"), alt: t("qr_panel"), width: 128, height: 128 }), h("span", {}, t("qr_panel"))))));
     }
 
     const sc = d.scheduler, se = d.security;
