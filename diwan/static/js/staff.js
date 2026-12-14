@@ -11,7 +11,7 @@
     floor: I.store.get("floor", 1),
     date: I.localDate(now()),
     start: I.localHM(roundUp(now(), 900)),
-    dur: 60, cap: 2, eq: [], layout: I.store.get("layout", "list"),
+    dur: 60, cap: 2, eq: [], q: "", layout: I.store.get("layout", "list"),
   };
 
   const head = (title, sub, right) => h("div", { class: "page-head row" },
@@ -30,6 +30,19 @@
     refreshCount();
   }
   window.addEventListener("hashchange", route);
+
+  // The same tab again with fresh data: no skeleton, no motion, the scroll position stays.
+  async function refresh() {
+    const tab = shown;
+    view.classList.remove("enter");
+    view.style.minHeight = view.offsetHeight + "px";
+    view.dataset.quiet = "1";
+    try { await (routes[tab] || home)(); await refreshCount(); }
+    finally {
+      setTimeout(() => { view.style.minHeight = ""; delete view.dataset.quiet; }, 600);
+      if (tab !== shown) route();   // the person moved to another tab while this was loading
+    }
+  }
 
   async function refreshCount() {
     try {
@@ -161,7 +174,7 @@
 
     async function results() {
       const start = I.toTs(S.date, S.start), end = start + S.dur * 60;
-      out.innerHTML = '<div class="skel"></div>';
+      if (!view.dataset.quiet) out.innerHTML = '<div class="skel"></div>';
       if (S.layout === "plan") {
         const floorSeg = floorPicker(() => results());
         const data = await api(`/api/floors/${S.floor}/live?at=${Math.max(start, now())}&until=${end}`);
@@ -295,7 +308,7 @@
   async function people() {
     const w = h("div", { class: "wrap" });
     w.append(head(t("people")));
-    const input = h("input", { type: "search", placeholder: t("search_people"), "aria-label": t("search_people") });
+    const input = h("input", { type: "search", value: S.q, placeholder: t("search_people"), "aria-label": t("search_people") });
     w.append(h("div", { class: "search" }, h("span", { html: icon("search") }), input));
     const out = h("div", { style: "margin-top:16px" });
     w.append(out);
@@ -313,7 +326,7 @@
       });
       out.replaceChildren(g);
     };
-    input.oninput = () => { clearTimeout(timer); timer = setTimeout(load, 200); };
+    input.oninput = () => { S.q = input.value; clearTimeout(timer); timer = setTimeout(load, 200); };
     load();
   }
 
@@ -416,4 +429,5 @@
   function btn(cls, label, fn) { return h("button", { class: cls, type: "button", onclick: fn }, label); }
 
   route();
+  I.live(refresh);
 })();

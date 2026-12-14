@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0F4D36">
+<meta name="robots" content="noindex">
+<title>Server · Diwan</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/server.css?v={{ static_v }}">
+</head>
+<body class="sv-body">
+<header class="sv-bar">
+  <a class="sv-brand" href="/console" aria-label="Diwan">
+    <span class="sv-mark" aria-hidden="true"><svg viewBox="2 0 52 52" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46V24c0-10 8-16 18-16s18 6 18 16v22"/><path d="M19 46V27c0-5 4-9 9-9s9 4 9 9v19"/><path d="M6 46h44"/></svg></span>
+    <span class="sv-brand-txt"><b>Diwan</b><span id="sv-org"></span></span>
+  </a>
+  <span class="sv-spacer"></span>
+  <a class="sv-link" href="/console" id="sv-dash">Dashboard</a>
+  <button class="sv-link" id="lang-btn" type="button">العربية</button>
+</header>
+<main class="sv" id="sv" aria-live="off">
+  <noscript><p class="sv-note">This page needs JavaScript to show live figures.</p></noscript>
+</main>
+<script src="/static/js/core.js?v={{ static_v }}"></script>
+<script src="/static/js/server.js?v={{ static_v }}"></script>
+</body>
+</html>

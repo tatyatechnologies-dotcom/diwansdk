@@ -7,3 +7,7 @@ backups/
 .env
 .env.*
 .venv/
+node_modules/
+*.local.txt
+# built by scripts/legacy/build.mjs
+android/app/src/main/assets/standalone/

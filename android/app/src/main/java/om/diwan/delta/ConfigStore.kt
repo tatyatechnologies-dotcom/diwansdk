@@ -46,6 +46,9 @@ class ConfigStore(context: Context) {
             allowHttp = prefs.getBoolean(K_HTTP, false),
             useWifi = prefs.getBoolean(K_WIFI, false),
             useBluetooth = prefs.getBoolean(K_BT, false),
+            showHost = prefs.getBoolean(K_HOST, false),
+            demoSwipe = prefs.getBoolean(K_DEMO, false),
+            standalone = prefs.getBoolean(K_STANDALONE, false),
         )
     }
 
@@ -59,6 +62,9 @@ class ConfigStore(context: Context) {
             .putBoolean(K_HTTP, c.allowHttp)
             .putBoolean(K_WIFI, c.useWifi)
             .putBoolean(K_BT, c.useBluetooth)
+            .putBoolean(K_HOST, c.showHost)
+            .putBoolean(K_DEMO, c.demoSwipe)
+            .putBoolean(K_STANDALONE, c.standalone)
             .putLong(K_SAVED_AT, System.currentTimeMillis())
             .commit()
     }
@@ -114,6 +120,9 @@ class ConfigStore(context: Context) {
         const val K_HTTP = "allow_http"
         const val K_WIFI = "use_wifi"
         const val K_BT = "use_bluetooth"
+        const val K_HOST = "show_host"
+        const val K_DEMO = "demo_swipe"
+        const val K_STANDALONE = "standalone"
         const val K_SAVED_AT = "saved_at"
         const val K_SETUP_PIN = "setup_pin"
         const val K_FAILS = "pin_fails"

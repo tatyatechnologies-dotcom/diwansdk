@@ -46,6 +46,9 @@ class SetupActivity : Activity() {
     private lateinit var allowHttp: CheckBox
     private lateinit var useWifi: CheckBox
     private lateinit var useBluetooth: CheckBox
+    private lateinit var showHost: CheckBox
+    private lateinit var demoSwipe: CheckBox
+    private lateinit var standalone: CheckBox
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,7 +116,12 @@ class SetupActivity : Activity() {
         allowHttp = check("Allow http on a closed network (no encryption)", e?.allowHttp ?: false)
         useWifi = check("Use Wi-Fi (leave off when the panel is on PoE Ethernet)", e?.useWifi ?: false)
         useBluetooth = check("Use Bluetooth", e?.useBluetooth ?: false)
-        col.addView(allowHttp); col.addView(useWifi); col.addView(useBluetooth)
+        showHost = check("Screen saver: show the host in place of the photographs", e?.showHost ?: false)
+        col.addView(allowHttp); col.addView(useWifi); col.addView(useBluetooth); col.addView(showHost)
+        demoSwipe = check("Demo: swipe left or right with two fingers to preview the room colours (leave off at a real door)", e?.demoSwipe ?: false)
+        col.addView(demoSwipe)
+        standalone = check("Standalone demo: no server and no Wi-Fi needed. Sample meetings, kept on this panel only", e?.standalone ?: false)
+        col.addView(standalone)
 
         status = TextView(this).apply {
             textSize = 18f
@@ -143,6 +151,22 @@ class SetupActivity : Activity() {
 
     /** Reads the form. Returns null and shows the reason when something is wrong. */
     private fun readForm(requirePin: Boolean): PanelConfig? {
+        if (standalone.isChecked) {
+            // no server to describe: the address, room and token are fixed, and only the PIN rules apply
+            if (requirePin && !pinOk()) return null
+            return PanelConfig(
+                serverUrl = PanelConfig.STANDALONE_URL,
+                roomId = 1,
+                token = "standalone",
+                spkiPin = null,
+                allowHttp = true,
+                useWifi = useWifi.isChecked,
+                useBluetooth = useBluetooth.isChecked,
+                showHost = showHost.isChecked,
+                demoSwipe = demoSwipe.isChecked,
+                standalone = true,
+            )
+        }
         val http = allowHttp.isChecked
         val origin = OriginPolicy.parseServer(server.text.toString(), http)
         if (origin == null) {
@@ -171,21 +195,7 @@ class SetupActivity : Activity() {
             say("The certificate pin must be base64 of a SHA-256 hash (44 characters).")
             return null
         }
-        if (requirePin) {
-            val p1 = pin.text.toString()
-            val p2 = pin2.text.toString()
-            val needPin = !store.hasSetupPin()
-            if (needPin || p1.isNotEmpty()) {
-                if (p1.length !in 4..12 || !p1.all { it.isDigit() }) {
-                    say("The setup PIN must be 4 to 12 digits.")
-                    return null
-                }
-                if (p1 != p2) {
-                    say("The two PINs are not the same.")
-                    return null
-                }
-            }
-        }
+        if (requirePin && !pinOk()) return null
         return PanelConfig(
             serverUrl = origin.toUrl(),
             roomId = roomId,
@@ -194,7 +204,27 @@ class SetupActivity : Activity() {
             allowHttp = http,
             useWifi = useWifi.isChecked,
             useBluetooth = useBluetooth.isChecked,
+            showHost = showHost.isChecked,
+            demoSwipe = demoSwipe.isChecked,
         )
+    }
+
+    /** The setup PIN is needed the first time, and checked whenever a new one is typed. */
+    private fun pinOk(): Boolean {
+        val p1 = pin.text.toString()
+        val p2 = pin2.text.toString()
+        val needPin = !store.hasSetupPin()
+        if (needPin || p1.isNotEmpty()) {
+            if (p1.length !in 4..12 || !p1.all { it.isDigit() }) {
+                say("The setup PIN must be 4 to 12 digits.")
+                return false
+            }
+            if (p1 != p2) {
+                say("The two PINs are not the same.")
+                return false
+            }
+        }
+        return true
     }
 
     private fun save() {
@@ -219,6 +249,10 @@ class SetupActivity : Activity() {
 
     private fun test() {
         val cfg = readForm(requirePin = false) ?: return
+        if (cfg.standalone) {
+            say("Standalone demo: there is no server to test. Press Save.")
+            return
+        }
         say("Testing...")
         io.execute {
             val code = try {

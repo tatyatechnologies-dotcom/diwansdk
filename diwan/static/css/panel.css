@@ -412,7 +412,7 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 
 /* Scene: a photograph sits behind the panel and the state colour is laid over it as a tint, heavier on the side
    with the words so the state still reads from down the corridor. The cards are frosted glass over the picture.
-   ?scene=ridge (the default) or ?scene=room picks the picture, ?scene=0 goes back to the flat colour. */
+   With no ?scene the pictures take turns; ?scene=ridge or ?scene=room holds one picture, ?scene=0 goes back to the flat colour. */
 .pn.scene::after { content: ""; position: absolute; inset: -4%; z-index: -2; pointer-events: none;
   background: var(--scene-img) 50% 50% / cover no-repeat; animation: pn-scene 80s ease-in-out infinite alternate; }
 .pn.scene::before { background-color: var(--st);
@@ -438,3 +438,65 @@ body[data-theme="ivory"] .bd { background: #F7F3EA; }
 /* Over a picture the lighter grey words need more weight than they do on a flat pale panel. */
 .pn.scene.st-closed .pn-amb { --ink2: rgba(19,33,31,.8); }
 .pn.scene.st-soon .pn-amb { --ink2: rgba(29,26,18,.8); }
+
+/* House palette: royal green, burgundy, gold and ivory. Green means the room is free, gold means a meeting is close,
+   burgundy means it is taken. Ivory replaces pure white for the words, and the paler words carry more weight. */
+.pn { --st: #0F4D36; --ink: #F6F0E4; --ink2: rgba(246,240,228,.86); --btn: #F6F0E4; --gold: #D4A443; }
+.pn.st-free { --st: #0F4D36; } .pn.st-checkin { --st: #8A6420; } .pn.st-busy { --st: #6B1128; } .pn.st-prep { --st: #08291D; }
+.pn.st-soon { --st: #D4A443; --ink: #1C1715; --ink2: rgba(28,23,21,.8); --hair: rgba(28,23,21,.14); --btn: #1C1715; --btn-ink: #F6F0E4; --gold: #6B1128; }
+.pn.st-closed { --st: #F6F0E4; --ink: #1C1715; --ink2: rgba(28,23,21,.72); --glass: rgba(255,255,255,.55); --hair: rgba(28,23,21,.1); --btn: #0F4D36; --btn-ink: #F6F0E4; --gold: #8A6420; }
+.pn-state::before, .pn-amb-kicker::before { background: var(--gold); }
+.pn-tl .tl .now { background: var(--gold); }
+.pn-amb-hint::before { box-shadow: inset 0 0 0 2px var(--gold); }
+.pn-sheet > div { background: rgba(246,240,228,.94); color: #1C1715; }
+.pn-sheet button { color: #1C1715; } .pn-pin i { background: #1C1715; }
+.pn-sheet button.pri { background: linear-gradient(180deg, #14614A, #0F4D36); color: #F6F0E4; box-shadow: 0 10px 24px rgba(15,77,54,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.bd { background: #F6F0E4; color: #1C1715; }
+.bd-room { --st: #0F4D36; --ink: #F6F0E4; --ink2: rgba(246,240,228,.82); }
+.bd-room.st-checkin { --st: #8A6420; } .bd-room.st-busy { --st: #6B1128; } .bd-room.st-prep { --st: #08291D; }
+.bd-room.st-soon { --st: #D4A443; --ink: #1C1715; --ink2: rgba(28,23,21,.74); }
+.bd-room.st-closed { --st: #fff; --ink: #1C1715; --ink2: rgba(28,23,21,.6); }
+
+/* The clock sits with the floor name at the top corner, the first thing in the row, not adrift between the two halves. */
+.pn-top { justify-content: flex-start; gap: 18px; }
+.pn-clock { order: -1; font-size: 30px; padding-inline-end: 18px; border-inline-end: 1px solid var(--hair); }
+
+/* The day card on an open day: how long the room is free, then what is in it. */
+.pn-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pn-empty .k { font-size: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); }
+[dir="rtl"] .pn-empty .k { letter-spacing: 0; font-size: 18px; }
+.pn-empty b { font-size: clamp(34px, 3.6vw, 48px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: var(--ink); }
+.pn-empty .s { font-size: 19px; }
+.pn-empty .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.pn-empty .chips span { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink);
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); }
+
+/* Screen saver: the picture is held well back under the state colour, and the room's name and state fill the screen
+   so they read from the far end of a corridor. No small card. */
+.pn.scene .pn-amb-light { -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.74), rgba(0,0,0,.92)); mask-image: linear-gradient(180deg, rgba(0,0,0,.74), rgba(0,0,0,.92)); }
+.pn.scene .pn-amb-mid { flex: 1; margin: 0; padding: 0 2vw; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; justify-content: flex-start; }
+.pn.scene .pn-amb-text { max-width: none; flex: 1; min-width: 0; }
+.pn.scene .pn-amb-kicker { height: 52px; padding: 0 24px 0 18px; font-size: 24px; }
+.pn.scene .pn-amb-kicker::before { width: 13px; height: 13px; }
+.pn.scene .pn-amb-title { margin-top: 22px; font-size: clamp(84px, 13.5vw, 190px); line-height: .95; }
+[dir="rtl"] .pn.scene .pn-amb-title { line-height: 1.25; }
+.pn.scene .pn-amb-ring:not([hidden]) + .pn-amb-text .pn-amb-title { font-size: clamp(52px, 7.4vw, 104px); line-height: 1.02; }
+.pn.scene .pn-amb-sub { margin-top: 20px; font-size: clamp(26px, 3.1vw, 42px); color: var(--ink); opacity: .9; }
+.pn.scene .pn-amb-top { font-size: 24px; } .pn.scene .pn-amb-top .num { font-size: 38px; }
+.pn.scene .pn-amb-hint { font-size: 20px; }
+@media (max-width: 760px) { .pn.scene .pn-amb-title, .pn.scene .pn-amb-ring:not([hidden]) + .pn-amb-text .pn-amb-title { font-size: clamp(48px, 13vw, 84px); } }
+/* on an open day the seats and equipment are on the chips, so they are not said twice */
+.pn-side.open-day #pn-cap, .pn-side.open-day #pn-eq { display: none; }
+/* The picture behind the panel changes every few seconds; one fades into the next. */
+.pn.scene::after, .pn.scene .pn-amb::before { transition: background-image 1.6s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .pn.scene::after, .pn.scene .pn-amb::before { transition: none; } }
+
+/* Back to the screen saver, at the far end of the top row. */
+.pn-back { margin-inline-start: auto; height: 44px; padding: 0 20px 0 14px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-edge); color: var(--ink); font: 600 17px var(--font);
+  transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.pn-back::before { content: "\2039"; margin-inline-end: 8px; font-size: 22px; line-height: 0; }
+[dir="rtl"] .pn-back::before { content: "\203A"; }
+.pn-back:active { transform: scale(.95); transition-duration: .08s; }
+/* sideways swipes reach the script (demo mode steps through the room colours); the day list still scrolls up and down */
+.pn { touch-action: pan-y; }

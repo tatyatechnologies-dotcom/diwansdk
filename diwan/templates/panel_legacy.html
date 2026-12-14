@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Door panel · Diwan</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<!-- The door panel for old Android WebViews (Chrome 44, Android 6). Same parts and the same script logic as panel.html.
+     The files in /static/legacy/ are built by scripts/legacy/build.mjs. -->
+<link rel="stylesheet" href="/static/legacy/panel.css?v={{ static_v }}">
+</head>
+<body class="panel-body">
+<main class="pn" id="pn" data-room="{{ room_id }}">
+  <div id="lg-scene" aria-hidden="true"></div>
+  <div id="lg-tint" aria-hidden="true"></div>
+  <section class="pn-status" id="pn-status" aria-live="polite">
+    <div class="pn-top"><span class="pn-brand"><img id="pn-logo" alt="" hidden><span id="pn-org"></span><span id="pn-floor"></span></span><span class="pn-clock num" id="pn-clock"></span><button class="pn-back" id="pn-back" type="button" data-t="back">Back</button></div>
+    <div class="pn-mid">
+      <div class="pn-state" id="pn-state">&nbsp;</div>
+      <h1 class="pn-room" id="pn-room">&nbsp;</h1>
+      <div class="pn-detail" id="pn-detail"></div>
+      <!-- the rings have a radius of 15.9155, so one turn is 100 units long without the pathLength attribute -->
+      <div class="pn-count" id="pn-count" hidden>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15.9155" stroke-width="3.2"/><circle class="arc" id="pn-arc" cx="18" cy="18" r="15.9155" stroke-width="3.2"/></svg>
+        <div><div class="big num" id="pn-left"></div><div class="small" id="pn-left-sub"></div></div>
+      </div>
+      <div class="pn-meet" id="pn-meet" hidden>
+        <div class="ring">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15.9155" stroke-width="2"/><circle class="arc" id="pn-meet-arc" cx="18" cy="18" r="15.9155" stroke-width="2"/></svg>
+          <div class="c"><b class="num" id="pn-meet-left"></b><span id="pn-meet-unit"></span></div>
+        </div>
+        <div class="info">
+          <div class="kick"><i></i><span id="pn-meet-kick"></span></div>
+          <div class="ttl" id="pn-meet-title"></div>
+          <div class="who" id="pn-meet-who"><span class="av" id="pn-meet-av"></span><span id="pn-meet-host"></span></div>
+          <div class="prog"><span class="num" id="pn-meet-from"></span><div class="trk"><i id="pn-meet-fill"></i></div><span class="num" id="pn-meet-to"></span></div>
+          <div class="nx" id="pn-meet-next" hidden></div>
+        </div>
+      </div>
+      <div class="pn-nearby" id="pn-nearby" hidden></div>
+    </div>
+    <div class="pn-actions" id="pn-actions"></div>
+    <div class="pn-offline" id="pn-offline" hidden></div>
+  </section>
+  <section class="pn-amb" id="pn-amb" aria-hidden="true">
+    <div id="lg-scene-amb" aria-hidden="true"></div>
+    <div class="pn-amb-light" aria-hidden="true"><i></i><i></i><i></i></div>
+    <img class="pn-amb-art" src="/static/img/fort.webp?v={{ static_v }}" alt="" aria-hidden="true">
+    <div class="pn-host" aria-hidden="true">
+      <div class="pose pose-wave">
+        <img class="hand" src="/static/img/host-hand.webp?v={{ static_v }}" alt="">
+        <img class="body" src="/static/img/host.webp?v={{ static_v }}" alt="">
+      </div>
+      <img class="pose pose-soon" src="/static/img/host-soon.webp?v={{ static_v }}" alt="">
+      <img class="pose pose-quiet" src="/static/img/host-quiet.webp?v={{ static_v }}" alt="">
+    </div>
+    <div class="pn-amb-in" id="pn-amb-in">
+      <div class="pn-amb-top"><span id="pn-amb-room"></span><span class="num" id="pn-amb-clock"></span></div>
+      <div class="pn-amb-mid">
+        <div class="pn-amb-ring" id="pn-amb-ringbox">
+          <svg viewBox="0 0 36 36"><circle class="trk" cx="18" cy="18" r="15.9155" stroke-width="1.8"/><circle class="arc" id="pn-amb-arc" cx="18" cy="18" r="15.9155" stroke-width="1.8"/></svg>
+          <div class="pn-amb-ring-c"><b class="num" id="pn-amb-left"></b><span id="pn-amb-left-sub"></span></div>
+        </div>
+        <div class="pn-amb-text">
+          <div class="pn-amb-kicker" id="pn-amb-kicker"></div>
+          <div class="pn-amb-title" id="pn-amb-title"></div>
+          <div class="pn-amb-sub" id="pn-amb-sub"></div>
+        </div>
+      </div>
+      <div class="pn-amb-hint" id="pn-amb-hint"></div>
+    </div>
+  </section>
+  <aside class="pn-side">
+    <div class="pn-notice" id="pn-notice" hidden></div>
+    <div class="pn-side-h"><span data-t="today">Today</span><span class="num" id="pn-cap"></span></div>
+    <div id="pn-list" class="pn-list"></div>
+    <div class="pn-tl"><div class="tl" id="pn-tl"></div><div class="tl-scale" id="pn-scale"></div></div>
+    <div class="pn-foot">
+      <div class="pn-qr"><img id="pn-qr" alt="" width="76" height="76"><div><div class="t-head" data-t="scan_to_checkin">Scan to check in</div><div class="t-cap" id="pn-eq"></div></div></div>
+      <button class="pn-issue" id="pn-issue" type="button" data-t="report_issue">Report a problem</button>
+    </div>
+  </aside>
+</main>
+<script src="/static/legacy/panel.js?v={{ static_v }}"></script>
+</body>
+</html>

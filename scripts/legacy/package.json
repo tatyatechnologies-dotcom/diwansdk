@@ -1,0 +1,13 @@
+{
+  "name": "diwan-legacy-panel-build",
+  "private": true,
+  "description": "Builds the door panel page for old Android WebViews (Chrome 44). Output goes to diwan/static/legacy/.",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/preset-env": "^7.26.0",
+    "core-js": "^3.39.0",
+    "regenerator-runtime": "^0.14.1",
+    "esbuild": "^0.24.0"
+  }
+}

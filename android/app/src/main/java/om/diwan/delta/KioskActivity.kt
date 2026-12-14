@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -83,6 +84,9 @@ class KioskActivity : Activity() {
     private var lastProbeAt = 0L
     private val renderCrashes = ArrayDeque<Long>()
 
+    /** True while the setup screen is being opened on purpose, so the soft lock leaves it alone. */
+    private var leavingForSetup = false
+
     private val cardListener = CardListener { uid, tech -> onCard(uid, tech) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,11 +119,12 @@ class KioskActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        leavingForSetup = false
         hideSystemBars()
         val cfg = store.load()
         if (cfg == null) {
             showOverlay("This panel is not set up yet.")
-            startActivity(Intent(this, SetupActivity::class.java))
+            openSetup()
             return
         }
         KioskPolicy.apply(this, cfg)
@@ -152,7 +157,44 @@ class KioskActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) hideSystemBars() else if (softLock()) closeSystemPanels()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Something else came to the front (for example an app picked from the recent-apps list): come back.
+        if (softLock() && !isFinishing) main.postDelayed({ comeBack() }, 400)
+    }
+
+    /**
+     * Some panels cannot keep the device-owner lock (their firmware drops the app's admin right on every start).
+     * There the app holds the screen itself: it is the home screen, it closes the system panels when they open,
+     * and it comes back to the front when something else covers it. This is weaker than lock task.
+     */
+    private fun softLock(): Boolean {
+        if (maintenanceUntilRestart || leavingForSetup || store.load() == null) return false
+        val am = getSystemService(ActivityManager::class.java) ?: return false
+        return am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE
+    }
+
+    @Suppress("DEPRECATION")
+    private fun closeSystemPanels() {
+        if (Build.VERSION.SDK_INT >= 31) return
+        try {
+            sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "could not close system panels: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun comeBack() {
+        if (!softLock() || isFinishing || isDestroyed || hasWindowFocus()) return
+        try {
+            getSystemService(ActivityManager::class.java)?.moveTaskToFront(taskId, 0)
+            startActivity(Intent(this, KioskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "could not come back to the front: ${e.javaClass.simpleName}")
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -181,6 +223,14 @@ class KioskActivity : Activity() {
         val cfg = config ?: return
         val client = http ?: return
         if (loadInFlight) return
+        if (cfg.standalone) {   // the page is inside the app: nothing to wait for
+            lastLoadAttemptAt = SystemClock.elapsedRealtime()
+            health.markOk()
+            pageLoaded = false
+            mainFrameFailed = false
+            webView?.loadUrl(cfg.panelUrl())
+            return
+        }
         loadInFlight = true
         lastLoadAttemptAt = SystemClock.elapsedRealtime()
         io.execute {
@@ -219,7 +269,7 @@ class KioskActivity : Activity() {
             builtInZoomControls = false
             displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            safeBrowsingEnabled = false
+            if (Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = false
             textZoom = 100
             userAgentString = "$userAgentString DiwanDelta/${BuildConfig.VERSION_NAME}"
         }
@@ -252,7 +302,9 @@ class KioskActivity : Activity() {
             val now = SystemClock.elapsedRealtime()
             val cfg = config
             val client = http
-            if (cfg != null && client != null && pageLoaded && now - lastProbeAt >= PROBE_MS) {
+            if (cfg != null && cfg.standalone) {
+                health.markOk()   // no server to lose
+            } else if (cfg != null && client != null && pageLoaded && now - lastProbeAt >= PROBE_MS) {
                 lastProbeAt = now
                 io.execute {
                     val code = client.get("/api/panel/${cfg.roomId}")
@@ -290,10 +342,18 @@ class KioskActivity : Activity() {
     // ------------------------------------------------------------------ kiosk
 
     private fun hideSystemBars() {
-        window.setDecorFitsSystemWindows(false)
-        window.insetsController?.let {
-            it.hide(WindowInsets.Type.systemBars())
-            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let {
+                it.hide(WindowInsets.Type.systemBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            // Android 6 to 10: the older full-screen flags do the same job
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
     }
 
@@ -309,9 +369,14 @@ class KioskActivity : Activity() {
         }
     }
 
+    private fun openSetup() {
+        leavingForSetup = true
+        startActivity(Intent(this, SetupActivity::class.java))
+    }
+
     private fun askPinThenSetup() {
         if (!store.hasSetupPin()) {
-            startActivity(Intent(this, SetupActivity::class.java))
+            openSetup()
             return
         }
         val wait = store.lockoutRemainingMs()
@@ -328,7 +393,7 @@ class KioskActivity : Activity() {
             .setView(input)
             .setPositiveButton("Open") { _, _ ->
                 if (store.checkSetupPin(input.text.toString())) {
-                    startActivity(Intent(this, SetupActivity::class.java))
+                    openSetup()
                 } else {
                     Toast.makeText(this, "Wrong PIN", Toast.LENGTH_SHORT).show()
                 }
@@ -365,7 +430,9 @@ class KioskActivity : Activity() {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            val origin = config?.origin
+            val cfg = config
+            if (cfg != null && cfg.standalone) return standaloneFile(request.url)
+            val origin = cfg?.origin
             if (origin != null && OriginPolicy.isAllowedResource(request.url.toString(), origin)) return null
             Log.w(TAG, "blocked request to ${request.url.scheme}://${request.url.host}")
             return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
@@ -436,6 +503,39 @@ class KioskActivity : Activity() {
             }
             return true
         }
+    }
+
+    /**
+     * Standalone demo: every request the page makes is answered from the app's own files (assets/standalone, written
+     * by scripts/legacy/build.mjs), under the same paths the server uses. Anything else gets an empty answer, so the
+     * page can never reach the network.
+     */
+    private fun standaloneFile(url: android.net.Uri): WebResourceResponse {
+        val path = url.path ?: "/"
+        val name = when {
+            url.host != PanelConfig.STANDALONE_HOST -> null
+            path.startsWith("/panel/") -> "panel.html"
+            path.contains("..") -> null
+            else -> path.trimStart('/')
+        }
+        val type = when (name?.substringAfterLast('.', "")) {
+            "html" -> "text/html"
+            "js" -> "application/javascript"
+            "css" -> "text/css"
+            "webp" -> "image/webp"
+            "svg" -> "image/svg+xml"
+            "woff2" -> "font/woff2"
+            else -> "application/octet-stream"
+        }
+        if (name != null) {
+            try {
+                val headers = mapOf("Cache-Control" to "no-cache")
+                return WebResourceResponse(type, if (type.startsWith("text/") || type.endsWith("javascript")) "utf-8" else null, 200, "OK", headers, assets.open("standalone/$name"))
+            } catch (e: java.io.IOException) {
+                // not one of the app's files
+            }
+        }
+        return WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 
     private inner class PanelChrome : WebChromeClient() {

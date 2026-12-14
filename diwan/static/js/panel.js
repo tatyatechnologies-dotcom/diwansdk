@@ -15,9 +15,33 @@
      ?idle=seconds changes the wait (0 turns it off); ?ambient=1 opens it at once for a preview. */
   const qs = new URLSearchParams(location.search);
   const IDLE = qs.has("idle") ? Number(qs.get("idle")) : 40;
-  // The photograph behind the panel: ?scene=ridge (default) or ?scene=room, ?scene=0 for the flat colour.
-  const SCENE = qs.get("scene") === "0" ? "" : (qs.get("scene") === "room" ? "room" : "ridge");
-  if (SCENE) { $("pn").classList.add("scene"); $("pn").style.setProperty("--scene-img", `url("/static/img/scene-${SCENE}.webp")`); }
+  /* ?demo=1: a swipe left or right with two fingers shows the panel in the next colour: burgundy (in use), green (free),
+     gold (next meeting soon). It is for showing the colours to people and changes the look only: the real state comes
+     back after 30 seconds, the action buttons are hidden meanwhile, and the light ring and the server are told nothing.
+     One finger keeps its usual meaning, so nobody changes the colour by accident. */
+  const DEMO = qs.get("demo") === "1", ORDER = ["busy", "free", "soon"];
+  let preview = null, previewTimer = 0;
+  const shown = (d) => (preview ? Object.assign({}, d, { state: preview }) : d);
+  function step(dir) {
+    const real = last ? last.state : "free", at = ORDER.indexOf(preview || real);
+    // from a state outside the three (closed, waiting for check-in) the first swipe lands on the first or the last of them
+    const next = at < 0 ? ORDER[dir > 0 ? 0 : ORDER.length - 1] : ORDER[(at + dir + ORDER.length) % ORDER.length];
+    preview = next === real ? null : next;
+    clearTimeout(previewTimer);
+    if (preview) previewTimer = setTimeout(() => { preview = null; if (last) render(last, false); }, 30000);
+    if (last) render(last, false);
+  }
+  // The photograph behind the panel: ?scene=ridge or ?scene=room holds one picture, ?scene=0 gives the flat colour.
+  // With no ?scene the picture changes every 10 seconds (?every=seconds), going round Omani forts and Omani land in turn.
+  const SCENE = qs.get("scene") === "0" ? "" : (qs.get("scene") === "room" ? "room" : qs.get("scene") === "ridge" ? "ridge" : "tour");
+  if (SCENE === "tour") {
+    const TOUR = [1, 2, 3, 4, 5, 6, 8, 7].map((n) => `/static/img/place-${n}.webp`), EVERY = Math.max(3, Number(qs.get("every")) || 10);
+    let at = Math.floor(Date.now() / (EVERY * 1000)) % TOUR.length;
+    const show = () => { $("pn").style.setProperty("--scene-img", `url("${TOUR[at]}")`); new Image().src = TOUR[(at + 1) % TOUR.length]; };
+    $("pn").classList.add("scene"); show();
+    // the next picture is fetched ahead and decoded before the swap, so it fades in whole
+    setInterval(() => { at = (at + 1) % TOUR.length; const im = new Image(); im.onload = im.onerror = show; im.src = TOUR[at]; }, EVERY * 1000);
+  } else if (SCENE) { $("pn").classList.add("scene"); $("pn").style.setProperty("--scene-img", `url("/static/img/scene-${SCENE}.webp")`); }
   let lastTouch = Date.now(), asleep = false, entered = false;
   function sleep() {
     if (asleep || document.querySelector(".pn-sheet")) return;
@@ -80,12 +104,27 @@
     setTimeout(() => box.remove(), 2000);
   }
   // While asleep a touch wakes the panel without pressing what sits underneath.
-  let swallow = false;
+  let swallow = false, two = null;
   document.addEventListener("pointerdown", (e) => {
     if (!asleep) { lastTouch = Date.now(); return; }
     e.preventDefault(); swallow = true;
   }, true);
-  document.addEventListener("pointerup", () => { if (swallow) wake(); }, true);
+  // two fingers on the glass are a colour swipe (demo mode), so lifting them does not wake a sleeping panel
+  document.addEventListener("pointerup", () => { if (two) { swallow = false; return; } if (swallow) wake(); }, true);
+  if (DEMO) {
+    const mid = (e) => (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    document.addEventListener("touchstart", (e) => { if (e.touches.length === 2) two = { from: mid(e), to: null }; }, true);
+    // the move is claimed, so the browser does not turn two fingers into a scroll or a zoom and cut the gesture short
+    document.addEventListener("touchmove", (e) => { if (two && e.touches.length === 2) { two.to = mid(e); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false });
+    const lift = (e) => {
+      if (!two || e.touches.length) return;
+      const dx = two.to === null ? 0 : two.to - two.from;
+      two = null; lastTouch = Date.now();
+      if (Math.abs(dx) > 70 && !document.querySelector(".pn-sheet")) step(dx < 0 ? 1 : -1);
+    };
+    document.addEventListener("touchend", lift, true);
+    document.addEventListener("touchcancel", lift, true);
+  }
   document.addEventListener("click", (e) => { if (swallow) { e.preventDefault(); e.stopPropagation(); swallow = false; } }, true);
   document.addEventListener("keydown", () => wake(), true);
   setInterval(() => { if (IDLE > 0 && !asleep && Date.now() - lastTouch > IDLE * 1000) sleep(); }, 1000);
@@ -126,6 +165,7 @@
     if (d.tz) I.tz = d.tz;   // a panel has no signed-in person, so the building's time zone comes with the room state
     // the Delta app drives the light ring from the room state
     try { if (window.DiwanDevice) window.DiwanDevice.setState(stale ? "offline" : d.state); } catch (e) { /* not on a Delta */ }
+    d = shown(d);
     if (d.brand) {
       document.body.dataset.theme = d.brand.theme;
       $("pn-org").textContent = I.lang === "ar" && d.brand.org_name_ar ? d.brand.org_name_ar : d.brand.org_name;
@@ -149,7 +189,7 @@
     if (was && was !== d.state && !stale) { wipe(pn, wasColour); flip($("pn-room")); }
     $("pn-room").textContent = I.name(d.room);
     $("pn-floor").textContent = I.name(d.room, "floor");
-    $("pn-state").textContent = I.stateLabel(d.state);
+    $("pn-state").textContent = I.stateLabel(d.state) + (preview ? " · " + t("preview") : "");
     $("pn-cap").textContent = `${I.n(d.room.capacity)} ${t("seats")}`;
     $("pn-eq").textContent = d.room.equipment.map(t).join(" · ");
     const det = $("pn-detail");
@@ -163,7 +203,7 @@
     countdown(d, stale);
     ambient(d, stale);
     const acts = $("pn-actions"); acts.innerHTML = "";
-    if (!stale) {
+    if (!stale && !preview) {
       if ((d.state === "free" || d.state === "soon") && !d.restricted) acts.append(btn(t("walkin"), walkin));
       if ((d.state === "free" || d.state === "soon") && d.restricted) acts.append(h("span", { style: "opacity:.85;font-size:18px" }, t("restricted_room")));
       if (d.state === "checkin") acts.append(btn(t("checkin"), () => act("checkin")));
@@ -176,7 +216,16 @@
     // today list
     const list = $("pn-list"); list.innerHTML = "";
     const items = d.today.filter((b) => b.status !== "pending");
-    if (!items.length) list.append(h("div", { class: "pn-empty" }, t("free_all_day")));
+    list.parentElement.classList.toggle("open-day", !items.length);
+    if (!items.length) {
+      // an open day: say how long the room is free and what is in it, so the card is not an empty box
+      const left = d.day[1] - d.now, open = d.state === "free" && left > 0 && d.now >= d.day[0];
+      list.append(h("div", { class: "pn-empty" },
+        open ? h("div", { class: "k" }, t("free_for")) : null,
+        open ? h("b", { class: "num" }, dur(left)) : null,
+        h("div", { class: "s" }, open ? `${t("until")} ${I.time(d.day[1])}` : t("free_all_day")),
+        h("div", { class: "chips" }, h("span", {}, `${I.n(d.room.capacity)} ${t("seats")}`), ...d.room.equipment.map((e) => h("span", {}, t(e))))));
+    }
     items.forEach((b) => {
       const s = b.status === "checked_in" ? "busy" : b.end <= d.now || b.status === "ended" ? "closed" : b.start <= d.now ? "checkin" : "free";
       const now = b.start <= d.now && b.end > d.now;
@@ -197,9 +246,10 @@
     items.forEach((b) => {
       const l = Math.max(0, (b.start - a) / span) * 100, w = Math.max(0.6, (Math.min(b.end, z) - Math.max(b.start, a)) / span * 100);
       const s = b.status === "checked_in" ? "var(--s-busy)" : b.end <= d.now ? "var(--gray)" : "var(--tint)";
-      tl.append(h("div", { class: "blk", style: `inset-inline-start:${l}%;width:${w}%;--st:${s}` }));
+      // "left" comes first for engines without inset-inline-start; where both are read, the second one wins
+      tl.append(h("div", { class: "blk", style: `left:${l}%;inset-inline-start:${l}%;width:${w}%;--st:${s}` }));
     });
-    if (d.now > a && d.now < z) tl.append(h("div", { class: "now", style: `inset-inline-start:${(d.now - a) / span * 100}%` }));
+    if (d.now > a && d.now < z) tl.append(h("div", { class: "now", style: `left:${(d.now - a) / span * 100}%;inset-inline-start:${(d.now - a) / span * 100}%` }));
     const sc = $("pn-scale"); sc.innerHTML = "";
     for (let hr = d.rules.hours_start; hr <= d.rules.hours_end; hr += 3) sc.append(h("span", {}, I.n(hr)));
     const qr = $("pn-qr");
@@ -265,6 +315,7 @@
     $("pn-arc").style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`;
   }
   function ambient(d, stale) {
+    d = shown(d);
     const cur = d.current, nx = d.next, label = (b) => (b.private ? t("private_meeting") : b.title || "Meeting");
     $("pn-amb-clock").textContent = I.time(Date.now() / 1000);
     $("pn-amb-room").textContent = [I.name(d.room), I.name(d.room, "floor")].filter(Boolean).join(" · ");
@@ -375,6 +426,9 @@
       last && last.room ? I.name(last.room) : "");
   }
   function extendSheet() { chooser(t("extend"), [15, 30, 60].map((m) => [m, `+${I.n(m)}`, t("minutes")]), (m) => act("extend", m)); }
+
+  // Back: from the panel to the screen saver (the host, or the picture), without waiting for the idle time
+  $("pn-back").onclick = () => sleep();
 
   $("pn-issue").onclick = () => chooser(t("report_issue"), [["screen", t("screen")], ["video", t("video")], ["cleaning", t("cleaning")], ["temperature", t("temperature")], ["furniture", t("furniture")], ["other", t("other")]],
     async (kind) => { try { await api(`/api/panel/${roomId}/issue`, { method: "POST", body: { kind } }); I.toast(t("issue_sent")); } catch (e) { I.toast(e.message, true); } });

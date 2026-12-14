@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import csv
 import hashlib
 import os
 import io
 import json
 import random
+import re
 import secrets
+import socket
 import sqlite3
 import string
 import sys
+import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -43,6 +47,55 @@ templates.env.globals["static_v"] = hashlib.sha256("".join(
     f"{f.name}{f.stat().st_mtime_ns}" for f in sorted((HERE / "static").rglob("*.*s"))).encode()).hexdigest()[:10]
 
 ACTIVE = db.ACTIVE
+BUILD = templates.env.globals["static_v"]
+STARTED = int(time.time())
+LAST_SWEEP = 0
+
+
+# --------------------------------------------------------------------------- who is connected
+# Each request is sorted into a kind of device from what the browser says about itself and the page it came from.
+# The kind is written into the audit entry of a booking ("via"), so the dashboard can say where a change came from,
+# and the server page counts the devices seen lately. The list is kept in memory only: it starts empty with the server.
+
+VIA: contextvars.ContextVar[str] = contextvars.ContextVar("diwan_via", default="")
+DEVICES: dict[tuple[str, str], dict] = {}
+DEVICES_LOCK = threading.Lock()
+DEVICE_KINDS = ("panel", "ipad_panel", "ipad", "phone", "tablet", "computer", "dashboard")
+_PANEL_PATHS = ("/api/panel/", "/panel/", "/api/board/", "/board/")
+_DESK_PATHS = ("/console", "/server", "/api/admin/", "/api/server")
+
+
+def device_kind(path: str, agent: str, referer: str = "") -> str:
+    """panel, ipad_panel, ipad, phone, tablet, dashboard or computer."""
+    ua = agent.lower()
+    if "ipad" in ua:
+        dev = "ipad"
+    elif "iphone" in ua or ("android" in ua and "mobile" in ua):
+        dev = "phone"
+    elif "android" in ua:
+        dev = "tablet"
+    else:
+        dev = "computer"
+    ref = re.sub(r"^https?://[^/]+", "", referer)
+    if path.startswith(_PANEL_PATHS) or ref.startswith(("/panel/", "/board/")):
+        return "ipad_panel" if dev == "ipad" else "panel"
+    if dev == "computer" and (path.startswith(_DESK_PATHS) or ref.startswith(("/console", "/server"))):
+        return "dashboard"
+    return dev
+
+
+def _seen(address: str, kind: str, path: str, now: int) -> None:
+    with DEVICES_LOCK:
+        d = DEVICES.get((address, kind))
+        if d is None:
+            if len(DEVICES) >= 500:  # forget the one silent the longest, so the list stays small
+                del DEVICES[min(DEVICES, key=lambda k: DEVICES[k]["last"])]
+            d = DEVICES[(address, kind)] = {"first": now, "requests": 0, "room": None}
+        d["last"] = now
+        d["requests"] += 1
+        m = re.match(r"/(?:api/)?panel/(\d+)", path)
+        if m:
+            d["room"] = int(m.group(1))
 
 
 # --------------------------------------------------------------------------- lifecycle
@@ -52,9 +105,11 @@ async def lifespan(_app):
     ft.init_tenants()
 
     def sweep_all():
+        global LAST_SWEEP
         for _ in ft.each_database():
             sweep()
             ft.drain_outbox()
+        LAST_SWEEP = int(time.time())
 
     async def sweeper():
         while True:
@@ -74,6 +129,11 @@ app.router.lifespan_context = lifespan
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    path = request.url.path
+    kind = device_kind(path, request.headers.get("user-agent", ""), request.headers.get("referer", ""))
+    VIA.set(kind)
+    if not path.startswith(("/static/", "/media/")):
+        _seen(hd.client_key(request), kind, path, int(time.time()))
     resp = await call_next(request)
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -85,7 +145,6 @@ async def security_headers(request: Request, call_next):
     resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    path = request.url.path
     if path.startswith("/api/"):
         resp.headers.setdefault("Cache-Control", "no-store")
     elif path.startswith(("/static/", "/media/")):
@@ -276,8 +335,14 @@ def insert_booking(c, *, kind, resource_id, user, start, end, title="", attendee
     bid = cur.lastrowid
     if kind == "room":
         ft.queue_push(c, bid, "create")
-    db.audit(c, user["email"], "book", f"booking:{bid}", {"kind": kind, "resource": resource_id, "start": start, "end": end, "status": status, "source": source})
+    db.audit(c, user["email"], "book", f"booking:{bid}", {"kind": kind, "resource": resource_id, "start": start, "end": end, "status": status, "source": source, **_via()})
     return bid
+
+
+def _via() -> dict:
+    """Where the request came from, for the audit entry. Empty outside a request."""
+    v = VIA.get()
+    return {"via": v} if v else {}
 
 
 def own_booking(c, bid: int, user: dict) -> dict:
@@ -295,6 +360,7 @@ PAGES = {
     "/app": "staff.html",
     "/panel": "panel_pick.html",
     "/console": "console.html",
+    "/server": "server.html",
     "/guide": "guide.html",
 }
 
@@ -388,8 +454,16 @@ for _name in SITE_ICONS:
 
 
 @app.get("/panel/{room_id}", response_class=HTMLResponse, include_in_schema=False)
-async def panel_page(request: Request, room_id: int):
-    return templates.TemplateResponse(request, "panel.html", {"room_id": room_id})
+async def panel_page(request: Request, room_id: int, legacy: int | None = None):
+    # Old Android panels (Android 6 ships a Chrome 44 WebView) cannot read the main panel page, so they get the same
+    # panel built for that engine. ?legacy=1 forces it and ?legacy=0 turns it off.
+    name = "panel_legacy.html" if (legacy == 1 or (legacy is None and _old_engine(request))) else "panel.html"
+    return templates.TemplateResponse(request, name, {"room_id": room_id})
+
+
+def _old_engine(request: Request) -> bool:
+    m = re.search(r"Chrom(?:e|ium)/(\d+)\.", request.headers.get("user-agent", ""))
+    return bool(m) and int(m.group(1)) < 80
 
 
 @app.get("/c/{kind}/{rid}", response_class=HTMLResponse, include_in_schema=False)
@@ -506,6 +580,14 @@ def _meta():
             "strings": ft.setting(c, "strings", {"en": {}, "ar": {}}),
             "organisations": sorted(ft.TENANTS),
         }
+
+
+@app.get("/api/changes")
+def changes(user: dict = Depends(current_user)):
+    """A number that moves whenever anything is booked or edited: every such write adds an audit entry.
+    Open screens ask for it every few seconds and reload their view only when it has moved."""
+    with db.ro() as c:
+        return {"v": c.execute("SELECT COALESCE(MAX(id), 0) FROM audit").fetchone()[0]}
 
 
 @app.get("/api/meta")
@@ -698,7 +780,7 @@ def _act(bid: int, user: dict, action: str, minutes: int = 15) -> dict:
                 raise HTTPException(409, "The next meeting starts before then")
         if b["kind"] == "room" and action != "checkin":
             ft.queue_push(c, bid, "delete" if action == "cancel" else "update")
-        db.audit(c, user["email"], action, f"booking:{bid}", {"minutes": minutes} if action == "extend" else {})
+        db.audit(c, user["email"], action, f"booking:{bid}", {**({"minutes": minutes} if action == "extend" else {}), **_via()})
         return dict(c.execute("SELECT * FROM bookings WHERE id=?", (bid,)).fetchone())
 
 
@@ -894,7 +976,10 @@ def panel_action(room_id: int, action: str, minutes: int = 30, pin: str | None =
             c.execute('UPDATE bookings SET status=\'ended\', "end"=? WHERE id=?', (max(now, cur["start"] + 60), cur["id"]))
         else:
             raise HTTPException(400, "Nothing to do")
-        db.audit(c, actor, f"panel_{action}", f"room:{room_id}", {"minutes": minutes})
+        detail = {"minutes": minutes, **_via()}
+        if action != "walkin" and cur:
+            detail["booking"] = cur["id"]
+        db.audit(c, actor, f"panel_{action}", f"room:{room_id}", detail)
         return panel_payload(c, room_id)
 
 
@@ -1002,7 +1087,7 @@ def decide(bid: int, decision: str, user: dict = Depends(manager_up)):
         if not b:
             raise HTTPException(404, "Nothing pending")
         c.execute("UPDATE bookings SET status=? WHERE id=?", ("confirmed" if decision == "approve" else "rejected", bid))
-        db.audit(c, user["email"], decision, f"booking:{bid}", {})
+        db.audit(c, user["email"], decision, f"booking:{bid}", _via())
     return {"ok": True}
 
 
@@ -1151,6 +1236,185 @@ def audit_log(limit: int = 200, before: int | None = None, user: dict = Depends(
     with db.ro() as c:
         rows = db.rows(c.execute("SELECT * FROM audit WHERE id < ? ORDER BY id DESC LIMIT ?", (before or 2**62, limit)))
         return {"rows": rows, "next_before": rows[-1]["id"] if len(rows) == limit else None, "verify": db.verify_audit(c)}
+
+
+# --------------------------------------------------------------------------- live view and server page
+
+# audit action -> what happened, as the live feed words it
+EVENTS = {
+    "book": "booked", "checkin": "checked_in", "panel_checkin": "checked_in", "card_checkin": "checked_in",
+    "sensor_checkin": "checked_in", "extend": "extended", "panel_extend": "extended", "end": "ended", "panel_end": "ended",
+    "cancel": "cancelled", "auto_release": "released", "sensor_release": "released", "approve": "approved",
+    "reject": "declined",
+}
+
+
+def _origin(a: dict, detail: dict, booking: dict | None) -> str:
+    """Where an event came from: a door panel, an iPad, a phone, the dashboard, a computer, or the system itself."""
+    actor, action = a["actor"], a["action"]
+    if actor == "system":
+        return "system"
+    if actor.startswith("sensor:"):
+        return "sensor"
+    if action.startswith("card_") or detail.get("source") == "card":
+        return "card"
+    via = detail.get("via") or ""
+    if actor.startswith("panel:") or detail.get("source") == "panel":
+        return "ipad_panel" if via == "ipad_panel" else "panel"
+    if via in DEVICE_KINDS:
+        return via
+    return "app"  # an older entry: made in the staff app, and the device was not recorded then
+
+
+def _events(c, viewer: dict, after: int | None, limit: int) -> list[dict]:
+    """The newest booking events, newest first, each with its room, its meeting and where it came from."""
+    marks = ",".join("?" * len(EVENTS))
+    rows = db.rows(c.execute(f"SELECT * FROM audit WHERE action IN ({marks}) AND id > ? ORDER BY id DESC LIMIT ?",
+                             (*EVENTS, after or 0, limit)))
+    out = []
+    for a in rows:
+        try:
+            detail = json.loads(a["detail"]) if a["detail"] else {}
+        except ValueError:
+            detail = {}
+        if not isinstance(detail, dict):
+            detail = {}
+        kind, _, ident = a["entity"].partition(":")
+        bid = int(ident) if kind == "booking" and ident.isdigit() else detail.get("booking")
+        b = None
+        if isinstance(bid, int):
+            b = c.execute(
+                'SELECT b.id, b.kind, b.resource_id, b.user_id, b.title, b.start, b."end", b.status, b.source, b.private,'
+                " u.name host, u.name_ar host_ar FROM bookings b JOIN users u ON u.id = b.user_id WHERE b.id = ?", (bid,)).fetchone()
+            b = mask(dict(b), viewer) if b else None
+        place = None
+        if b and b["kind"] == "desk":
+            d = c.execute("SELECT label FROM desks WHERE id = ?", (b["resource_id"],)).fetchone()
+            place = {"kind": "desk", "name": d["label"], "name_ar": d["label"]} if d else None
+        else:
+            rid = b["resource_id"] if b else (int(ident) if kind == "room" and ident.isdigit() else None)
+            r = c.execute("SELECT name, name_ar FROM rooms WHERE id = ?", (rid,)).fetchone() if rid else None
+            place = {"kind": "room", "id": rid, "name": r["name"], "name_ar": r["name_ar"]} if r else None
+        what = EVENTS[a["action"]]
+        if a["action"] == "book":
+            what = "walkin" if detail.get("source") in ("panel", "card") else "requested" if detail.get("status") == "pending" else what
+        ev = {"id": a["id"], "ts": a["ts"], "what": what, "origin": _origin(a, detail, b), "place": place,
+              "minutes": detail.get("minutes") if what == "extended" else None}
+        if b:
+            anon = b["source"] == "panel"  # a walk-in at the door is booked under a stand-in account: no host to show
+            ev.update(title=b["title"], host=None if anon else b["host"], host_ar=None if anon else b["host_ar"],
+                      start=b["start"], end=b["end"], private=bool(b["private"]))
+        out.append(ev)
+    return out
+
+
+def _brief(b: dict | None, viewer: dict) -> dict | None:
+    b = mask(b, viewer)
+    if not b:
+        return None
+    anon = b["source"] == "panel"
+    return {"id": b["id"], "title": b["title"], "host": None if anon else b["host"], "host_ar": None if anon else b["host_ar"],
+            "start": b["start"], "end": b["end"], "status": b["status"], "source": b["source"], "attendees": b["attendees"],
+            "private": bool(b.get("private"))}
+
+
+@app.get("/api/admin/live")
+def live(after: int | None = None, user: dict = Depends(manager_up)):
+    """Everything the live screen shows, in one call: each room with its state, the meeting in it and the next one,
+    and the newest events. Pass ?after=<id of the newest event you have> to get only what happened since."""
+    if after is not None and after < 0:
+        raise HTTPException(400, "Invalid event id")
+    now = int(time.time())
+    with db.ro() as c:
+        r = db.rules(c)
+        online = {p["room_id"] for p in c.execute("SELECT room_id FROM panels WHERE last_seen >= ?", (now - 120,))}
+        rooms, counts = [], {}
+        for row in c.execute("SELECT r.*, f.name floor, f.name_ar floor_ar FROM rooms r JOIN floors f ON f.id = r.floor_id"
+                             " ORDER BY f.building_id, f.level, r.id").fetchall():
+            room = room_row(row)
+            st = room_state(c, room, now, r)
+            counts[st["state"]] = counts.get(st["state"], 0) + 1
+            rooms.append({"id": room["id"], "name": room["name"], "name_ar": room["name_ar"], "floor": room["floor"],
+                          "floor_ar": room["floor_ar"], "capacity": room["capacity"], "state": st["state"],
+                          "current": _brief(st["current"], user), "next": _brief(st["next"], user),
+                          "free_until": st["free_until"], "panel_online": room["id"] in online})
+        tz = ZoneInfo(c.execute("SELECT tz FROM buildings ORDER BY id LIMIT 1").fetchone()["tz"])
+        d0, d1 = day_bounds(tz, now)
+        today = c.execute("SELECT COUNT(*) FROM bookings WHERE kind='room' AND start >= ? AND start < ?"
+                          " AND status IN ('pending','confirmed','checked_in','ended')", (d0, d1)).fetchone()[0]
+        return {"now": now, "rooms": rooms, "counts": counts, "meetings_today": today,
+                "events": _events(c, user, after, 100 if after is not None else 40)}
+
+
+def _addresses() -> list[str]:
+    """This machine's addresses on the network, the ones a panel or phone can reach. No traffic is sent to find them."""
+    found: list[str] = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("10.255.255.255", 1))  # a UDP socket sends nothing on connect; this only picks the outgoing address
+            found.append(s.getsockname()[0])
+        finally:
+            s.close()
+    except OSError:
+        pass
+    try:
+        found += [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    return list(dict.fromkeys(a for a in found if not a.startswith(("127.", "0.", "169.254."))))
+
+
+@app.get("/api/server")
+def server_status(request: Request, user: dict = Depends(manager_up)):
+    """What the server page shows. For managers and admins. It carries no passwords, tokens or keys."""
+    now = int(time.time())
+    path = db.db_path()
+    size = sum(f.stat().st_size for f in (path, Path(str(path) + "-wal")) if f.exists())
+    with db.ro() as c:
+        def one(q, *a):
+            return c.execute(q, a).fetchone()[0]
+
+        tz = ZoneInfo(one("SELECT tz FROM buildings ORDER BY id LIMIT 1"))
+        d0, d1 = day_bounds(tz, now)
+        live_ones = "status NOT IN ('cancelled','rejected')"
+        database = {
+            "ok": True, "engine": "SQLite " + sqlite3.sqlite_version, "file": path.name, "size_bytes": size,
+            "buildings": one("SELECT COUNT(*) FROM buildings"), "floors": one("SELECT COUNT(*) FROM floors"),
+            "rooms": one("SELECT COUNT(*) FROM rooms"), "desks": one("SELECT COUNT(*) FROM desks"),
+            "people": one("SELECT COUNT(*) FROM users WHERE active = 1"),
+            "bookings": one("SELECT COUNT(*) FROM bookings"),
+            "bookings_today": one(f"SELECT COUNT(*) FROM bookings WHERE start >= ? AND start < ? AND {live_ones}", d0, d1),
+            "rooms_today": one(f"SELECT COUNT(*) FROM bookings WHERE kind='room' AND start >= ? AND start < ? AND {live_ones}", d0, d1),
+            "in_progress": one("SELECT COUNT(*) FROM bookings WHERE kind='room' AND status='checked_in' AND start <= ?"
+                               ' AND "end" > ?', now, now),
+            "audit_entries": one("SELECT COUNT(*) FROM audit"), "last_change": one("SELECT MAX(ts) FROM audit"),
+        }
+        panels = db.rows(c.execute(
+            "SELECT p.room_id, r.name room, r.name_ar room_ar, f.name floor, f.name_ar floor_ar, p.last_seen, p.version"
+            " FROM panels p JOIN rooms r ON r.id = p.room_id JOIN floors f ON f.id = r.floor_id"
+            " ORDER BY p.last_seen IS NULL, p.last_seen DESC, p.id"))
+        rooms = {r["id"]: (r["name"], r["name_ar"]) for r in c.execute("SELECT id, name, name_ar FROM rooms")}
+    for p in panels:
+        p["online"] = bool(p["last_seen"] and now - p["last_seen"] < 120)
+    with DEVICES_LOCK:
+        seen = [{"address": k[0], "kind": k[1], **v} for k, v in DEVICES.items() if now - v["last"] <= 3600]
+    seen.sort(key=lambda d: -d["last"])
+    for d in seen:
+        d["active"] = now - d["last"] <= 120
+        name = rooms.get(d.pop("room")) if d["kind"] in ("panel", "ipad_panel") else None
+        d["room"], d["room_ar"] = name or (None, None)
+    port = (request.scope.get("server") or (None, None))[1] or request.url.port or (443 if _is_https(request) else 80)
+    return {
+        "status": "ok", "now": now, "started": STARTED, "uptime": now - STARTED, "version": app.version, "build": BUILD,
+        "mode": "demo" if hd.DEMO else "production", "python": sys.version.split()[0], "timezone": str(tz),
+        "scheduler": {"last_run": LAST_SWEEP or None, "ok": bool(LAST_SWEEP and now - LAST_SWEEP < 120) or now - STARTED < 120},
+        "security": {"sign_in_required": not hd.DEMO, "panel_code_required": bool(hd.PANEL_TOKEN),
+                     "sends_outside": bool(ft.INTEGRATIONS)},
+        "database": database, "panels": panels, "panels_online": sum(1 for p in panels if p["online"]),
+        "devices": seen[:60], "devices_active": {k: sum(1 for d in seen if d["kind"] == k and d["active"]) for k in DEVICE_KINDS},
+        "connect": {"scheme": "https" if _is_https(request) else "http", "port": port, "addresses": _addresses()},
+    }
 
 
 @app.get("/api/qr.svg")

@@ -1,0 +1,62 @@
+/* Diwan console: the live screen. Room cards coloured by state, and a feed of events as they happen.
+   Uses the console's own colours: green for free, gold for soon, burgundy for in use. */
+
+.lv-status { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--label2); white-space: nowrap; }
+.lv-pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 12px; border-radius: 999px;
+  background: var(--tint-soft); color: var(--tint); font-size: 13px; font-weight: 650; }
+.lv-pulse { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: lv-pulse 2s ease-out infinite; }
+.lv-pill.is-lost { background: rgba(165,71,79,.12); color: var(--red); }
+.lv-pill.is-lost .lv-pulse { animation: none; }
+@keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+
+.lv-grid { margin-top: 4px; align-items: start; }
+@media (min-width: 900px) { .lv-grid { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); } }
+.lv-grid .group-title { margin-inline: 6px; }
+
+/* ---------- rooms */
+.lv-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 10px; }
+.lv-room { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 3px; min-height: 132px;
+  padding: 12px 14px 11px; padding-inline-start: 19px; border-radius: 18px; border: 1px solid var(--glass-rim, var(--sep));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--st) 11%, transparent), transparent 70%), var(--glass-card, var(--bg2));
+  box-shadow: 0 4px 14px rgb(var(--glass-shadow, 10 50 45) / 6%); }
+.lv-room::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 6px; background: var(--st); }
+.lv-room.st-busy, .lv-room.st-checkin { background: linear-gradient(135deg, color-mix(in srgb, var(--st) 20%, transparent), transparent 78%), var(--glass-card, var(--bg2)); }
+.lv-room.st-closed { opacity: .78; }
+.lv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lv-name { font-size: 17px; font-weight: 650; letter-spacing: -.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-state { flex: none; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px; color: #fff; background: var(--st); }
+.lv-room.st-soon .lv-state { color: #2a2112; }
+.lv-meet { margin-top: 4px; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-quiet { font-weight: 500; color: var(--label2); }
+.lv-sub { font-size: 13px; color: var(--label2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-left { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 13px; font-weight: 600; color: var(--st); }
+.lv-left .bar { flex: 1; min-width: 40px; height: 5px; } .lv-left .bar i { background: var(--st); transition: width 1s linear; }
+.lv-next { margin-top: 5px; font-size: 13px; color: var(--label2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-next b { font-weight: 650; color: var(--label); }
+.lv-foot { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--label3); }
+.lv-off { color: var(--label2); }
+[dir="rtl"] .lv-name { letter-spacing: 0; }
+/* a room whose state or meeting just changed: a gold ring that fades */
+.lv-flash { animation: lv-flash 3.2s ease-out; }
+@keyframes lv-flash { 0% { box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(208,178,108,.75); transform: scale(1.025); } 25% { transform: none; } 100% { box-shadow: 0 0 0 0 transparent, 0 4px 14px transparent; } }
+
+/* ---------- feed */
+.lv-feed { max-height: min(74vh, 900px); overflow: auto; }
+.lv-ev { align-items: flex-start; padding-block: 11px; }
+.lv-ev > .dot { margin-top: 6px; }
+.lv-ev .t-head { font-size: 15px; white-space: normal; }
+.lv-ev .cell-sub { font-size: 13px; white-space: normal; }
+.lv-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.lv-origin { white-space: nowrap; }
+.lv-origin.o-panel, .lv-origin.o-ipad_panel { background: rgba(86,15,18,.1); color: var(--red); }
+.lv-origin.o-ipad, .lv-origin.o-phone, .lv-origin.o-tablet, .lv-origin.o-app { background: var(--tint-soft); color: var(--tint); }
+.lv-origin.o-dashboard, .lv-origin.o-computer { background: rgba(184,134,43,.16); color: var(--gold-ink); }
+.lv-ev.is-new { animation: lv-in .55s var(--ease) both, lv-glow 9s ease-out both; }
+@keyframes lv-in { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes lv-glow { 0%, 35% { background: rgba(208,178,108,.3); } 100% { background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-pulse, .lv-flash, .lv-ev.is-new { animation: none; }
+  .lv-ev.is-new { background: rgba(208,178,108,.22); }
+}
+@media (max-width: 520px) { .lv-status { display: none; } .lv-board { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }

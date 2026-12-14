@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "om.diwan.delta"
-        minSdk = 30
+        minSdk = 23
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"

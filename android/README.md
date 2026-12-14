@@ -8,7 +8,7 @@ The app talks only to your own Diwan server. It has no Google Play Services, no 
 third-party network libraries. The WebView's Safe Browsing lookups and usage metrics are switched off.
 
 - Package: `om.diwan.delta`
-- Android 11 (API 30) or later, target API 34
+- Android 6 (API 23) or later, target API 34. On Android 6 to 10 the server sends the panel page built for the old WebView (see `scripts/legacy/`)
 - Kotlin, Gradle Kotlin DSL
 
 ## Build

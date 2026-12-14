@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.UserManager
 import android.util.Log
 import java.io.ByteArrayInputStream
@@ -35,7 +36,8 @@ object KioskPolicy {
         val admin = adminComponent(context)
         guard("lock task") {
             dpm.setLockTaskPackages(admin, arrayOf(context.packageName))
-            dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+            // Android 9 and later can also hide the buttons inside lock task; older versions have no such switch
+            if (Build.VERSION.SDK_INT >= 28) dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
         }
         guard("status bar") { dpm.setStatusBarDisabled(admin, true) }
         guard("keyguard") { dpm.setKeyguardDisabled(admin, true) }
@@ -134,6 +136,9 @@ object KioskPolicy {
         } catch (e: SecurityException) {
             Log.w(TAG, "$what: ${e.message}")
         } catch (e: RuntimeException) {
+            Log.w(TAG, "$what: ${e.javaClass.simpleName}")
+        } catch (e: LinkageError) {
+            // a policy call this Android version does not have
             Log.w(TAG, "$what: ${e.javaClass.simpleName}")
         }
     }

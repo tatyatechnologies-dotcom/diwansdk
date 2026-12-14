@@ -46,7 +46,7 @@
       save: "Save", saved: "Saved", export: "Export CSV", utilisation: "Utilisation", no_show_rate: "No-show rate",
       online: "Online", battery: "Battery", resolve: "Resolve", resolved: "Resolved", open: "Open",
       chain_ok: "Hash chain verified", chain_bad: "Hash chain broken at entry", entries: "entries",
-      scan_to_checkin: "Scan to check in", print: "Print",
+      scan_to_checkin: "Scan to check in", print: "Print", back: "Back", preview: "Preview",
       wo_hint: "Booked rooms are released if nobody checks in within", no_show: "no-shows", list: "List", plan: "Plan",
     },
     ar: {
@@ -92,7 +92,7 @@
       save: "حفظ", saved: "تم الحفظ", export: "تصدير CSV", utilisation: "نسبة الاستخدام", no_show_rate: "نسبة عدم الحضور",
       online: "متصل", battery: "البطارية", resolve: "حل", resolved: "محلول", open: "مفتوح",
       chain_ok: "تم التحقق من سلسلة التجزئة", chain_bad: "انقطعت السلسلة عند السجل", entries: "سجلات",
-      scan_to_checkin: "امسح لتسجيل الحضور", print: "طباعة",
+      scan_to_checkin: "امسح لتسجيل الحضور", print: "طباعة", back: "رجوع", preview: "معاينة",
       wo_hint: "تُلغى الحجوزات إذا لم يُسجَّل الحضور خلال", no_show: "عدم حضور", list: "قائمة", plan: "مخطط",
     },
   };
@@ -261,6 +261,28 @@
       return el;
     },
 
+    /* Keep an open view in step with what other screens do: ask every 3 s whether anything changed, and also
+       reload once a minute, because rooms change state with the clock. Nothing reloads while someone is
+       typing or has a sheet open; the change is picked up as soon as they finish. */
+    live(refresh) {
+      let seen = null, last = Date.now(), running = false;
+      const tick = async () => {
+        if (running || document.hidden) return;
+        running = true;
+        try {
+          const { v } = await I.api("/api/changes");
+          if (seen === null) seen = v;
+          const el = document.activeElement;
+          const busy = document.querySelector(".scrim") || (el && el.matches("input,select,textarea"));
+          if (!busy && (v !== seen || Date.now() - last > 60000)) { await refresh(); seen = v; last = Date.now(); }
+        } catch (e) { /* offline: keep showing what is there, try again on the next tick */ }
+        running = false;
+      };
+      tick();
+      setInterval(tick, 3000);
+      document.addEventListener("visibilitychange", tick);
+    },
+
     async boot() {
       I.lang = store.get("lang", "en");
       try {
@@ -401,7 +423,7 @@
     place();
   }
   function countUp(root) {
-    if (calm()) return;
+    if (calm() || root.dataset.quiet) return;
     root.querySelectorAll(".kpi-v").forEach((el) => {
       if (el.dataset.counted || el.children.length) return;
       el.dataset.counted = "1";

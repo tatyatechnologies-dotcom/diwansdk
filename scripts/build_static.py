@@ -6,7 +6,7 @@ A static host cannot run the Diwan server, so this runs it once here, on a throw
 answers: every page, and the data behind them for each quarter hour of one working day. diwan/static/js/demo.js then
 answers the pages in the browser from those recordings. Nothing here is used by a real installation.
 
-  dist/app, dist/console, dist/panel, dist/panel/<room>, dist/guide   the pages
+  dist/app, dist/console, dist/server, dist/panel, dist/panel/<room>, dist/guide   the pages
   dist/static                                                        the same static files the server uses
   dist/demo/base.json, dist/demo/t/<0-95>.json                       the recordings
   dist/technologies                                                  the Diwan Technologies company site, copied from company-island/
@@ -101,7 +101,7 @@ rooms = [r["id"] for f in floors for r in get(f"/api/floors/{f}/live")["rooms"]]
 # ---- pages
 shutil.copytree(ROOT / "diwan" / "static", DIST / "static", dirs_exist_ok=True)
 TAG = '<script src="/static/js/core.js'
-for url in ["/app", "/console", "/panel", "/guide"] + [f"/panel/{r}" for r in rooms]:
+for url in ["/app", "/console", "/server", "/panel", "/guide"] + [f"/panel/{r}" for r in rooms]:
     html = get(url)
     assert html and TAG in html, url
     out = DIST / url.strip("/") / "index.html"
@@ -126,19 +126,53 @@ def record(urls) -> dict:
 
 
 def attend(now: int) -> None:
-    """People turn up: most meetings that have started are checked in, one in five is left to be released."""
+    """People turn up: most meetings that have started are checked in, one in five is left to be released.
+    Each is written to the audit trail as the server would write it, so the Live screen has events to show."""
     with db.tx() as c:
-        c.execute("UPDATE bookings SET status = 'checked_in', checked_in_at = start"
-                  " WHERE status = 'confirmed' AND start <= ? AND \"end\" > ? AND id % 5 != 0", (now, now))
+        for b in c.execute("SELECT id, resource_id FROM bookings WHERE kind = 'room' AND status = 'confirmed' AND start <= ?"
+                           ' AND "end" > ? AND id % 5 != 0', (now, now)).fetchall():
+            c.execute("UPDATE bookings SET status = 'checked_in', checked_in_at = start WHERE id = ?", (b["id"],))
+            via = ("panel", "panel", "ipad_panel", "phone")[b["id"] % 4]
+            actor = f"panel:{b['resource_id']}" if via != "phone" else "user"
+            db.audit(c, actor, "panel_checkin" if via != "phone" else "checkin", f"booking:{b['id']}", {"via": via})
+        # one meeting in three was booked earlier the same day, from a phone, an iPad, a computer or the dashboard
+        for b in c.execute("SELECT id FROM bookings WHERE kind = 'room' AND id % 3 = 0 AND start > ? AND start <= ?",
+                           (now + 3600, now + 3600 + 900)).fetchall():
+            db.audit(c, "user", "book", f"booking:{b['id']}", {"via": ("phone", "ipad", "computer", "dashboard")[b["id"] % 4]})
+        c.execute("UPDATE panels SET last_seen = ? WHERE id % 7 != 0", (now,))   # the panels report in, all but a few
     main.sweep(now)
 
 
+def server_view(d):
+    """The server page, without anything about the machine that built this preview: its addresses and the callers it saw
+    are replaced by this site's own address and a few sample devices."""
+    if d is None:
+        return None
+    host = site.split("://", 1)[1]
+    d["connect"] = {"scheme": site.split("://", 1)[0], "port": 443 if site.startswith("https") else 80, "addresses": [host]}
+    d["database"]["file"] = "diwan.db"
+    kinds = ["panel", "panel", "panel", "ipad_panel", "phone", "phone", "ipad", "computer", "dashboard"]
+    names = {p["room_id"]: (p["room"], p["room_ar"]) for p in d["panels"]}
+    ids = list(names)
+    d["devices"] = []
+    for i, kind in enumerate(kinds):
+        room = names[ids[i % len(ids)]] if kind in ("panel", "ipad_panel") and ids else (None, None)
+        d["devices"].append({"address": f"10.20.0.{21 + i}", "kind": kind, "first": d["now"] - 3600, "last": d["now"] - i * 6,
+                             "requests": 40 + i * 37, "active": True, "room": room[0], "room_ar": room[1]})
+    d["devices_active"] = {k: kinds.count(k) for k in d["devices_active"]}
+    return d
+
+
+site = os.environ.get("URL", "http://localhost:8000").rstrip("/")
 LIVE = [f"/api/panel/{r}" for r in rooms] + [f"/api/floors/{f}/live" for f in floors] + [
-    "/api/bookings/mine", "/api/admin/overview", "/api/admin/panels"]
+    "/api/bookings/mine", "/api/admin/overview", "/api/admin/panels", "/api/admin/live"]
 for i in range(96):
     clock[0] = DAY + i * 900 + 1
     attend(int(clock[0]))
     slot = record(LIVE)
+    status = server_view(get("/api/server"))
+    if status is not None:
+        slot["/api/server"] = status
     start = DAY + (i + 1) * 900
     found = get(f"/api/rooms/search?start={start}&end={start + 3600}&capacity=1&equipment=")
     if found is not None:
@@ -146,7 +180,7 @@ for i in range(96):
     dump(DIST / "demo" / "t" / f"{i}.json", slot)
 
 clock[0] = DAY + 10 * 3600 + 1      # the rest is recorded as it stands at ten in the morning
-base = record(["/api/me", "/api/meta", "/api/brand", "/api/visitors", "/api/people", "/api/people?limit=200",
+base = record(["/api/me", "/api/meta", "/api/health", "/api/changes", "/api/brand", "/api/visitors", "/api/people", "/api/people?limit=200",
                "/api/admin/approvals", "/api/admin/audit?limit=300", "/api/admin/groups", "/api/admin/integrations",
                "/api/admin/issues", "/api/admin/notices", "/api/admin/rules",
                "/api/admin/report?days=7", "/api/admin/report?days=14", "/api/admin/report?days=30", "/api/admin/report?days=90"]
@@ -157,8 +191,11 @@ dump(DIST / "demo" / "base.json", {"day": DAY, "data": base})
 # ---- QR codes: one picture for each room and desk, pointing at this site's own address (Netlify gives it as URL)
 from urllib.parse import quote  # noqa: E402
 
-site = os.environ.get("URL", "http://localhost:8000").rstrip("/")
 (DIST / "demo" / "qr").mkdir(exist_ok=True)
+for page_name in ("app", "panel"):     # the server page's two codes: the staff app, and the door panel for an iPad
+    svg = client.get("/api/qr.svg?data=" + quote(f"{site}/{page_name}", safe=""))
+    if svg.status_code == 200:
+        (DIST / "demo" / "qr" / f"{page_name}.svg").write_text(svg.text, encoding="utf-8")
 desks = [d["id"] for f in floors for d in get(f"/api/floors/{f}/live").get("desks", [])]
 for kind, ids in (("room", rooms), ("desk", desks)):
     for n in ids:

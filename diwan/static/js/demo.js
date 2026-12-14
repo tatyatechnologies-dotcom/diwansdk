@@ -85,7 +85,9 @@
   const qr = (v) => {
     if (typeof v !== "string" || !v.startsWith("/api/qr.svg")) return v;
     let m = null;
-    try { m = decodeURIComponent(v).match(/\/c\/(room|desk)\/(\d+)/); } catch (e) { /* leave it as it is */ }
+    try { v = decodeURIComponent(v); m = v.match(/\/c\/(room|desk)\/(\d+)/); } catch (e) { /* leave it as it is */ }
+    const pg = v.match(/\/(app|panel)$/);
+    if (pg) return `/demo/qr/${pg[1]}.svg`;
     return m ? `/demo/qr/${m[1]}-${m[2]}.svg` : v;
   };
   const srcProp = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src"), setAttr = Element.prototype.setAttribute;
@@ -113,6 +115,12 @@
       let d = await recorded(path, u.search);
       if (d === undefined) return reply({ detail: "Not in this preview" }, 404);
       if (pm) d = panelView(d, Number(pm[1]));
+      if (path === "/api/server") {   // the recording is up to a quarter hour old; the page should read as running now
+        const n = nowS();
+        d.uptime = n - d.started; d.scheduler.last_run = n - (n % 30); d.scheduler.ok = true;
+        d.devices.forEach((v, i) => { v.last = n - ((i * 7) % 50); });
+        d.panels.forEach((p) => { if (p.online) p.last_seen = n - ((p.room_id * 5) % 40); });
+      }
       const q = (u.searchParams.get("q") || "").trim().toLowerCase();
       if (path === "/api/people" && q && Array.isArray(d)) d = d.filter((p) => `${p.name} ${p.name_ar} ${p.dept}`.toLowerCase().includes(q));
       return reply(d);

@@ -12,19 +12,61 @@
   const wrap = (...k) => h("div", { class: "wrap" }, ...k);
   const btn = (cls, label, fn) => h("button", { class: cls, type: "button", onclick: fn }, label);
 
-  const routes = { overview, floorplan, approvals, rules, panels, issues, reports, visitors, qr, audit, setup };
+  /* Words for the live screen, in both languages. Kept here so the shared runtime stays as it is. */
+  const LT = {
+    en: {
+      live: "Live", server: "Server", in_use_now: "In use now", free_now: "Free now", starting_soon: "Starting soon", meetings_today: "Meetings today",
+      live_sub: "Every room as it is right now. One database behind the door panels, the iPad, the phone and this dashboard.",
+      as_it_happens: "As it happens", no_events: "Nothing yet. Book a room from any screen and it shows here.", is_new: "New",
+      opens: "Opens", panel_off: "Panel offline", of_rooms: "of {n} rooms", live_on: "Live", desk: "Desk", by: "by",
+      ev_booked: "Booked", ev_requested: "Requested, waiting for approval", ev_walkin: "Walk-in", ev_checked_in: "Checked in", ev_extended: "Extended",
+      ev_ended: "Ended", ev_cancelled: "Cancelled", ev_released: "Released, nobody checked in", ev_approved: "Approved", ev_declined: "Declined",
+      o_panel: "Door panel", o_ipad_panel: "iPad door panel", o_ipad: "iPad", o_phone: "Phone", o_tablet: "Tablet", o_computer: "Computer",
+      o_dashboard: "Dashboard", o_app: "Staff app", o_system: "Automatic", o_sensor: "Room sensor", o_card: "Staff card",
+    },
+    ar: {
+      live: "مباشر", server: "الخادم", in_use_now: "مشغولة الآن", free_now: "متاحة الآن", starting_soon: "تبدأ قريبًا", meetings_today: "اجتماعات اليوم",
+      live_sub: "كل قاعة كما هي الآن. قاعدة بيانات واحدة خلف شاشات الأبواب والآيباد والهاتف ولوحة الإدارة.",
+      as_it_happens: "الأحداث لحظة بلحظة", no_events: "لا أحداث بعد. احجز قاعة من أي شاشة وستظهر هنا.", is_new: "جديد",
+      opens: "تفتح", panel_off: "الشاشة غير متصلة", of_rooms: "من {n} قاعة", live_on: "مباشر", desk: "مكتب", by: "من",
+      ev_booked: "تم الحجز", ev_requested: "طلب بانتظار الموافقة", ev_walkin: "حجز فوري", ev_checked_in: "تسجيل حضور", ev_extended: "تمديد",
+      ev_ended: "انتهى الاجتماع", ev_cancelled: "أُلغي الحجز", ev_released: "أُلغي لعدم الحضور", ev_approved: "تمت الموافقة", ev_declined: "رُفض الطلب",
+      o_panel: "شاشة الباب", o_ipad_panel: "شاشة الباب (آيباد)", o_ipad: "آيباد", o_phone: "الهاتف", o_tablet: "جهاز لوحي", o_computer: "حاسوب",
+      o_dashboard: "لوحة الإدارة", o_app: "تطبيق الموظفين", o_system: "تلقائي", o_sensor: "حساس القاعة", o_card: "بطاقة الموظف",
+    },
+  };
+  const lt = (k) => (LT[I.lang] && LT[I.lang][k]) || LT.en[k] || k;
+  document.querySelectorAll("[data-lt]").forEach((el) => { el.textContent = lt(el.dataset.lt); });
+
+  const routes = { live, overview, floorplan, approvals, rules, panels, issues, reports, visitors, qr, audit, setup };
   async function route() {
-    const tab = (location.hash || "#overview").slice(1);
+    const tab = (location.hash || "#live").slice(1);
     document.querySelectorAll("[data-tab]").forEach((a) => (a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     if (I.user && I.user.role === "staff") {
       view.replaceChildren(wrap(head(t("console")), h("div", { class: "group" }, h("div", { class: "empty", html: icon("shield") + "The console is for managers and admins. Switch persona from the avatar at the top." }))));
       return;
     }
     view.innerHTML = '<div class="wrap"><div class="page-head"><div class="skel" style="height:40px;width:40%"></div></div><div class="skel" style="height:200px"></div></div>';
-    try { await (routes[tab] || overview)(); } catch (e) { view.replaceChildren(wrap(h("div", { class: "empty" }, e.message))); }
+    clearInterval(S.liveTimer);
+    try { await (routes[tab] || live)(); } catch (e) { view.replaceChildren(wrap(h("div", { class: "empty" }, e.message))); }
     counts();
   }
   window.addEventListener("hashchange", route);
+
+  // Only the views people read. Editors and forms are left alone, so nothing half-entered is lost.
+  const LIVE = ["overview", "approvals", "panels", "issues", "visitors", "audit"];
+  async function refresh() {
+    if (I.user && I.user.role === "staff") return;
+    const tab = (location.hash || "#live").slice(1);
+    if (!LIVE.includes(tab)) return counts();
+    view.style.minHeight = view.offsetHeight + "px";
+    view.dataset.quiet = "1";
+    try { await routes[tab](); await counts(); }
+    finally {
+      setTimeout(() => { view.style.minHeight = ""; delete view.dataset.quiet; }, 600);
+      if (tab !== (location.hash || "#live").slice(1)) route();
+    }
+  }
 
   async function counts() {
     try {
@@ -32,6 +74,98 @@
       const set = (k, v) => { const el = document.getElementById("c-" + k); if (el) el.textContent = v ? I.n(v) : ""; };
       set("approvals", o.pending); set("issues", o.issues); set("panels", o.panels_offline);
     } catch (e) { /* ignore */ }
+  }
+
+  // ------------------------------------------------------------------ live: every room now, and events as they happen
+  async function live() {
+    const first = await api("/api/admin/live");
+    let skew = first.now - Date.now() / 1000, lastId = first.events.length ? first.events[0].id : 0, prev = {};
+    const now = () => Date.now() / 1000 + skew;
+    const titleOf = (b) => b.private && !b.title && !b.host ? t("private_meeting") : b.title === "Walk-in" ? t("walkin") : b.title === "Quick booking" ? t("quick") : (b.title || "");
+    const hostOf = (b) => (I.lang === "ar" && b.host_ar) || b.host || "";
+
+    const clock = h("span", { class: "num" });
+    const pill = h("span", { class: "lv-pill" }, h("i", { class: "lv-pulse" }), h("span", {}, lt("live_on")));
+    const k = {};
+    const kpi = (key, label) => h("div", { class: "kpi" }, h("div", { class: "kpi-l" }, label), k[key] = h("div", { class: "kpi-v", "data-counted": "1" }, "0"), k[key + "_s"] = h("div", { class: "t-cap" }, ""));
+    const board = h("div", { class: "lv-board" });
+    const feed = h("div", { class: "group lv-feed", role: "log", "aria-live": "polite" });
+    const root = wrap(head(lt("live"), lt("live_sub"), h("div", { class: "lv-status" }, pill, clock)),
+      h("div", { class: "kpis" }, kpi("use", lt("in_use_now")), kpi("free", lt("free_now")), kpi("soon", lt("starting_soon")), kpi("today", lt("meetings_today"))),
+      h("div", { class: "grid2 lv-grid" }, h("div", {}, h("div", { class: "group-title" }, t("rooms")), board), h("div", {}, h("div", { class: "group-title" }, lt("as_it_happens")), feed)));
+    const set = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+
+    function card(r) {
+      const cur = r.current, nxt = r.next, st = r.state, n = now();
+      const el = h("div", { class: `lv-room st-${st}`, "data-room": r.id });
+      el.append(h("div", { class: "lv-top" }, h("div", { class: "lv-name" }, I.name(r)), h("span", { class: "lv-state" }, I.stateLabel(st))));
+      if (cur) {
+        const left = Math.max(0, cur.end - n), part = Math.min(1, Math.max(0, (n - cur.start) / (cur.end - cur.start)));
+        const who = hostOf(cur) || (cur.source === "panel" ? lt("o_panel") : "");
+        el.append(h("div", { class: "lv-meet" }, titleOf(cur) || who || I.stateLabel(st)),
+          h("div", { class: "lv-sub" }, [titleOf(cur) ? who : "", I.range(cur.start, cur.end)].filter(Boolean).join(" · ")),
+          h("div", { class: "lv-left" }, h("div", { class: "bar" }, h("i", { style: `width:${Math.round(part * 100)}%` })), h("span", { class: "num" }, `${I.dur(left)} ${t("time_left")}`)));
+      } else if (st === "closed") {
+        el.append(h("div", { class: "lv-meet lv-quiet" }, `${lt("opens")} ${I.n(I.meta.rules.hours_start, { minimumIntegerDigits: 2 })}:${I.n(0, { minimumIntegerDigits: 2 })}`));
+      } else {
+        el.append(h("div", { class: "lv-meet lv-quiet" }, r.free_until ? `${t("free_until")} ${I.time(r.free_until)}` : t("free_all_day")));
+      }
+      if (nxt) el.append(h("div", { class: "lv-next" }, h("b", {}, t("next")), " " + [`${I.day(nxt.start) === t("today") ? "" : I.day(nxt.start) + " "}${I.time(nxt.start)}`, titleOf(nxt), hostOf(nxt)].filter(Boolean).join(" · ")));
+      el.append(h("div", { class: "lv-foot" }, h("span", {}, `${I.name(r, "floor")} · ${I.n(r.capacity)} ${t("seats")}`), r.panel_online ? null : h("span", { class: "lv-off" }, lt("panel_off"))));
+      return el;
+    }
+
+    function event(e, fresh) {
+      const what = lt("ev_" + e.what) + (e.what === "extended" && e.minutes ? ` · +${I.n(e.minutes)} ${t("minutes")}` : "");
+      const place = e.place ? (e.place.kind === "desk" ? `${lt("desk")} ${e.place.name}` : I.name(e.place)) : "";
+      const about = [e.start && e.title !== undefined && e.what !== "walkin" ? titleOf(e) : "", hostOf(e), e.start ? `${I.day(e.start) === t("today") ? "" : I.day(e.start) + " "}${I.range(e.start, e.end)}` : ""].filter(Boolean).join(" · ");
+      const tone = { booked: "soon", requested: "soon", approved: "soon", walkin: "busy", checked_in: "busy", extended: "busy" }[e.what] || "free";
+      const el = h("div", { class: "cell lv-ev" + (fresh ? " is-new" : ""), "data-ev": e.id }, h("i", { class: `dot st-${tone}` }),
+        h("div", { class: "cell-main" }, h("div", { class: "t-head" }, place ? `${what} · ${place}` : what), about ? h("div", { class: "cell-sub" }, about) : null),
+        h("div", { class: "lv-side" }, h("span", { class: "badge lv-origin o-" + e.origin }, lt("o_" + e.origin)),
+          h("span", { class: "t-cap num" }, `${I.day(e.ts) === t("today") ? "" : I.day(e.ts) + " "}${new Intl.DateTimeFormat(I.locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: I.tz }).format(e.ts * 1000)}`)));
+      if (fresh) { el.querySelector(".lv-side").prepend(h("span", { class: "badge gold lv-newtag" }, lt("is_new"))); setTimeout(() => { el.classList.remove("is-new"); const b = el.querySelector(".lv-newtag"); if (b) b.remove(); }, 9000); }
+      return el;
+    }
+
+    function paint(d, firstTime) {
+      const c = d.counts, total = d.rooms.length, inUse = (c.busy || 0) + (c.checkin || 0);
+      set(k.use, I.n(inUse)); set(k.use_s, lt("of_rooms").replace("{n}", I.n(total)));
+      set(k.free, I.n(c.free || 0)); set(k.free_s, c.closed ? `${I.n(c.closed)} ${t("closed").toLowerCase()}` : "");
+      set(k.soon, I.n((c.soon || 0) + (c.prep || 0))); set(k.today, I.n(d.meetings_today));
+      const cards = d.rooms.map((r) => {
+        const el = card(r), sig = `${r.state}|${r.current ? r.current.id + ":" + r.current.end : ""}|${r.next ? r.next.id : ""}`;
+        if (!firstTime && prev[r.id] !== undefined && prev[r.id] !== sig) el.classList.add("lv-flash");
+        prev[r.id] = sig;
+        return el;
+      });
+      board.replaceChildren(...cards);
+      if (firstTime) feed.replaceChildren(...d.events.map((e) => event(e, false)));
+      else [...d.events].reverse().forEach((e) => { if (!feed.querySelector(`[data-ev="${e.id}"]`)) feed.prepend(event(e, true)); });
+      const empty = feed.querySelector(".empty");
+      if (feed.querySelector(".lv-ev")) { if (empty) empty.remove(); } else if (!empty) feed.append(h("div", { class: "empty", html: icon("clock") + esc(lt("no_events")) }));
+      while (feed.children.length > 60) feed.lastChild.remove();
+      if (d.events.length) lastId = Math.max(lastId, d.events[0].id);
+    }
+
+    paint(first, true);
+    view.replaceChildren(root);
+    let busy = false, ticks = 0;
+    const tick = async () => {
+      if (!root.isConnected) return clearInterval(S.liveTimer);
+      set(clock, new Intl.DateTimeFormat(I.locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: I.tz }).format(now() * 1000));
+      if (busy || ++ticks % 2) return;
+      busy = true;
+      try {
+        const d = await api(`/api/admin/live?after=${lastId}`, { timeout: 6000 });
+        skew = d.now - Date.now() / 1000;
+        if (root.isConnected) paint(d, false);
+        pill.classList.remove("is-lost"); set(pill.lastChild, lt("live_on"));
+      } catch (e) { pill.classList.add("is-lost"); set(pill.lastChild, t("offline")); }
+      busy = false;
+    };
+    tick();
+    S.liveTimer = setInterval(tick, 1000);
   }
 
   // ------------------------------------------------------------------ overview
@@ -408,4 +542,5 @@
   }
 
   route();
+  I.live(refresh);
 })();

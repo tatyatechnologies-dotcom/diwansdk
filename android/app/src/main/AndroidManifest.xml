@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Lets the app bring itself back to the front on panels that cannot keep the device-owner lock. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <!-- Only used to switch Wi-Fi off when the admin has not enabled it. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
