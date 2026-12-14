@@ -7,3 +7,7 @@
 
 [build.environment]
   PYTHON_VERSION = "3.11"
+
+# One small function lets the preview screens share door panel bookings (netlify/functions/shared.mjs).
+[functions]
+  directory = "netlify/functions"

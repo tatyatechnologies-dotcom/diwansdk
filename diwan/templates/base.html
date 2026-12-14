@@ -8,11 +8,12 @@
 <meta name="theme-color" content="#12100c" media="(prefers-color-scheme: dark)">
 <title>{% block title %}Diwan{% endblock %}</title>
 <meta name="description" content="Diwan: meeting rooms, desks and door panels, on your own servers, in English and Arabic.">
-<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/{% block icon %}icon{% endblock %}.svg" type="image/svg+xml">
+{% if self.icon() != "icon" %}<link rel="apple-touch-icon" href="/static/{{ self.icon() }}-180.png">{% endif %}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Diwan">
+<meta name="apple-mobile-web-app-title" content="{% block appname %}Diwan{% endblock %}">
 <script src="/static/js/theme.js?v={{ static_v }}"></script>
 <link rel="stylesheet" href="/static/css/ios.css?v={{ static_v }}">
 {% block head %}{% endblock %}

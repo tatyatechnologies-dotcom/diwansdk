@@ -1,0 +1,6 @@
+{
+  "name": "diwan-preview",
+  "private": true,
+  "description": "Only for the browser preview on Netlify: the one function in netlify/functions. The Diwan server itself is Python (requirements.txt).",
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}

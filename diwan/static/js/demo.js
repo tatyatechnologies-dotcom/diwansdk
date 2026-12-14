@@ -1,7 +1,7 @@
 /* Preview mode, for a static host with no Diwan server behind it (scripts/build_static.py adds this file to each page).
    Every call to /api is answered in the browser from data recorded when the site was built: one recording for each
-   quarter hour of a working day, moved to today's date. The door panel also keeps what you do on it (walk in, check in,
-   extend, end early) for as long as the tab stays open. Elsewhere, saving is refused with a plain message.
+   quarter hour of a working day, moved to today's date. What you do at a door panel (walk in, check in, extend, end early)
+   is shared with every other screen of the preview for the rest of the day. Elsewhere, saving is refused with a plain message.
    The real server never loads this file. */
 (() => {
   const real = window.fetch.bind(window);
@@ -37,9 +37,35 @@
     ? "هذه نسخة للعرض. لا تُحفظ التغييرات هنا."
     : "This is a preview. Changes are not saved here." }, 403);
 
-  // The door panel: what was done on this panel, laid over the recording.
-  function panelView(d, id) {
-    const all = mem.get("demo-panel", {}), o = all[id] || {}, now = nowS();
+  // What is done at a door panel is shared between every screen of the preview through one small function on the host
+  // (netlify/functions/shared.mjs). Where that function is missing, it is kept in this tab only.
+  let sh = null, shAt = 0, shOk = true, shBusy = null;
+  const local = () => ({ panels: mem.get("demo-panel", {}), events: [] });
+  async function shared(fresh) {
+    if (!shOk) return local();
+    if (sh && !fresh && Date.now() - shAt < 2500) return sh;
+    if (!shBusy) shBusy = real("/shared/state", { cache: "no-store" })
+      .then((r) => (r.ok && (r.headers.get("content-type") || "").includes("json") ? r.json() : Promise.reject(new Error("none"))))
+      .then((d) => { sh = d; shAt = Date.now(); }, () => { if (!sh) shOk = false; })
+      .then(() => { shBusy = null; });
+    await shBusy;
+    return shOk ? sh : local();
+  }
+  async function share(room, o, ev) {
+    if (shOk) {
+      try {
+        const r = await real("/shared/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ room, o, ev }) });
+        if (r.ok) { sh = await r.json(); shAt = Date.now(); return; }
+      } catch (e) { /* keep it in this tab instead */ }
+    }
+    const all = mem.get("demo-panel", {}); all[room] = o; mem.set("demo-panel", all);
+  }
+  const VIA = navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent) ? "ipad_panel" : "panel";
+
+  // The door panel: what was done at this room's panel, laid over the recording.
+  function panelView(d, id, o) {
+    const now = nowS();
+    o = o || {};
     d.today = d.today || [];
     let c = d.current;
     if (c && (o.ended || []).includes(c.id)) { d.today = d.today.filter((b) => b.id !== c.id); c = null; }
@@ -50,7 +76,7 @@
       d.today = d.today.map((b) => (b.id === c.id ? { ...b, end: c.end, status: c.status } : b));
     } else if (o.walk && now < o.walk.end && d.state !== "closed") {
       c = { id: -id, kind: "room", resource_id: id, user_id: 0, title: "Walk-in", start: o.walk.start, end: o.walk.end, status: "checked_in",
-        attendees: 1, private: 0, source: "panel", checked_in_at: o.walk.start, host: o.walk.host, host_ar: o.walk.host_ar, pin_required: false };
+        attendees: 1, private: 0, source: "panel", checked_in_at: o.walk.start, host: "", host_ar: "", pin_required: false };
       d.today = [...d.today, c].sort((a, b) => a.start - b.start);
     }
     if (c) { d.current = c; if (c.status === "checked_in") d.state = "busy"; d.free_until = null; }
@@ -62,23 +88,67 @@
     return d;
   }
   async function panelAct(id, action, q) {
-    const d = panelView(await recorded(`/api/panel/${id}`, ""), id);
-    const all = mem.get("demo-panel", {}), o = all[id] || (all[id] = {}), now = nowS(), c = d.current;
+    const st = await shared(true), o = JSON.parse(JSON.stringify(st.panels[id] || {}));
+    const d = panelView(await recorded(`/api/panel/${id}`, ""), id, o);
+    const now = nowS(), c = d.current;
     const limit = d.next ? d.next.start : (d.day ? d.day[1] : now + DAY);
     const mins = Math.max(5, Math.min(240, Number(q.get("minutes")) || 30));
+    let ev;
     if (action === "walkin") {
       if (c || d.state === "closed") return reply({ detail: "The room is not free" }, 409);
-      const me = (await recorded("/api/me", "")) || {};
-      o.walk = { start: now, end: Math.min(now + mins * 60, limit), host: me.name || "", host_ar: me.name_ar || "" };
+      o.walk = { start: now, end: Math.min(now + mins * 60, limit) };
+      ev = { what: "walkin", bid: -id, start: o.walk.start, end: o.walk.end };
     } else if (!c) return reply({ detail: "Nothing to change" }, 409);
-    else if (action === "checkin") (o.checked = o.checked || []).push(c.id);
+    else if (action === "checkin") { (o.checked = o.checked || []).push(c.id); ev = { what: "checked_in", bid: c.id, start: c.start, end: c.end }; }
     else if (action === "extend") {
       const end = Math.min(c.end + mins * 60, limit);
       if (end <= c.end) return reply({ detail: "The next meeting starts then" }, 409);
       if (c.id < 0) o.walk.end = end; else (o.ext = o.ext || {})[c.id] = end;
-    } else if (action === "end") { if (c.id < 0) delete o.walk; else (o.ended = o.ended || []).push(c.id); }
-    mem.set("demo-panel", all);
-    return reply(panelView(await recorded(`/api/panel/${id}`, ""), id));
+      ev = { what: "extended", bid: c.id, minutes: Math.round((end - c.end) / 60), start: c.start, end };
+    } else if (action === "end") {
+      if (c.id < 0) delete o.walk; else (o.ended = o.ended || []).push(c.id);
+      ev = { what: "ended", bid: c.id, start: c.start, end: now };
+    }
+    if (ev) ev.via = VIA;
+    await share(id, o, ev);
+    return reply(panelView(await recorded(`/api/panel/${id}`, ""), id, o));
+  }
+
+  // The same, for a room as the dashboard and the staff app list it.
+  function roomOver(r, o, now) {
+    if (!o || !r || r.state === undefined) return r;
+    let c = r.current;
+    if (c && (o.ended || []).includes(c.id)) c = null;
+    if (c) {
+      if (o.ext && o.ext[c.id]) c.end = o.ext[c.id];
+      if ((o.checked || []).includes(c.id)) c.status = "checked_in";
+      if (c.status === "checked_in") r.state = "busy";
+    } else if (o.walk && now < o.walk.end && r.state !== "closed") {
+      c = { id: -r.id, kind: "room", resource_id: r.id, title: "Walk-in", host: null, host_ar: null, start: o.walk.start, end: o.walk.end,
+        status: "checked_in", source: "panel", attendees: 1, private: false };
+      r.state = "busy";
+    } else if (r.current) { r.state = r.next && r.next.start - now <= 900 ? "soon" : "free"; r.free_until = r.next ? r.next.start : null; }
+    r.current = c;
+    if (c) { r.free_until = null; if ("available" in r) r.available = false; }
+    return r;
+  }
+  function liveView(d, st) {
+    const now = nowS(), by = {};
+    d.rooms.forEach((r) => { roomOver(r, st.panels[r.id], now); by[r.id] = r; });
+    d.counts = {};
+    d.rooms.forEach((r) => { d.counts[r.state] = (d.counts[r.state] || 0) + 1; });
+    const mine = st.events.slice().reverse().map((e) => {
+      const r = by[e.room];
+      if (!r) return null;
+      const b = e.bid > 0 ? [r.current, r.next].find((x) => x && x.id === e.bid) : null;
+      const out = { id: 100000 + e.n, ts: e.ts, what: e.what, origin: e.via, minutes: e.what === "extended" ? e.minutes : null,
+        place: { kind: "room", id: r.id, name: r.name, name_ar: r.name_ar } };
+      if (e.start) Object.assign(out, { title: e.bid < 0 ? "Walk-in" : (b ? b.title : ""), host: b ? b.host : null, host_ar: b ? b.host_ar : null,
+        start: e.start, end: e.end, private: false });
+      return out;
+    }).filter(Boolean);
+    d.events = mine.concat(d.events || []).slice(0, 60);
+    return d;
   }
 
   // QR codes are pictures the server draws on request; the build drew one for each room and desk, so point at those.
@@ -114,7 +184,12 @@
       if (method !== "GET") return refuse();
       let d = await recorded(path, u.search);
       if (d === undefined) return reply({ detail: "Not in this preview" }, 404);
-      if (pm) d = panelView(d, Number(pm[1]));
+      if (pm) d = panelView(d, Number(pm[1]), (await shared()).panels[pm[1]]);
+      if (path === "/api/admin/live") d = liveView(d, await shared());
+      if (/^\/api\/floors\/\d+\/live$/.test(path) && !u.searchParams.get("at") && Array.isArray(d.rooms)) {
+        const st = await shared(), n = nowS();
+        d.rooms.forEach((r) => roomOver(r, st.panels[r.id], n));
+      }
       if (path === "/api/server") {   // the recording is up to a quarter hour old; the page should read as running now
         const n = nowS();
         d.uptime = n - d.started; d.scheduler.last_run = n - (n % 30); d.scheduler.ok = true;
