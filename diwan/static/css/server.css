@@ -103,7 +103,6 @@ dl { margin: 0; }
 
 /* ---------- connect */
 .sv-connect { display: grid; gap: 18px; grid-template-columns: 1fr; }
-@media (min-width: 620px) { .sv-connect { grid-template-columns: minmax(0, 1fr) auto; } }
 .sv-addr { display: block; margin-top: 10px; font: 600 clamp(16px, 1.85vw, 24px)/1.25 var(--mono); color: var(--gold); letter-spacing: -.02em; overflow-wrap: anywhere; direction: ltr; unicode-bidi: isolate; text-align: start; }
 [dir="rtl"] .sv-addr { text-align: right; }
 .sv-addr + .sv-addr { font-size: 14px; color: var(--ink2); margin-top: 4px; }
